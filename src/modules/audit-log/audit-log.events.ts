@@ -1,6 +1,7 @@
 import type { Transaction } from '../../infrastructure/database/transaction.js';
 import {
   changesFor,
+  type AuditAction,
   type RecordChange,
   type Summary,
   type Identity,
@@ -37,6 +38,7 @@ export async function appendAuditEvent(
   if (
     !changes.length &&
     input.entityType !== 'import' &&
+    input.entityType !== 'deal' &&
     !input.action.endsWith('.created') &&
     !input.action.endsWith('.deleted')
   )
@@ -66,6 +68,36 @@ export async function appendAuditEvent(
 
 export function recordAuditChange(tx: Transaction, input: RecordChange) {
   return appendAuditEvent(tx, input);
+}
+
+type DealEntryAction =
+  'deal.receipt_recorded' | 'deal.payout_recorded' | 'deal.entry_voided';
+type DealAuditInput = { actor: Identity; dealId: string } & (
+  | { action: DealEntryAction; entryId: string }
+  | { action: 'deal.replaced'; replacementDealId: string }
+  | { action: 'deal.created'; replacesDealId?: string }
+  | {
+      action: Exclude<
+        Extract<AuditAction, `deal.${string}`>,
+        DealEntryAction | 'deal.replaced' | 'deal.created'
+      >;
+    }
+);
+
+export function recordDealAudit(tx: Transaction, input: DealAuditInput) {
+  return appendAuditEvent(tx, {
+    actor: input.actor,
+    entityType: 'deal',
+    entityId: input.dealId,
+    action: input.action,
+    after: {
+      entryId: 'entryId' in input ? input.entryId : undefined,
+      replacementDealId:
+        input.action === 'deal.replaced' ? input.replacementDealId : undefined,
+      replacesDealId:
+        input.action === 'deal.created' ? input.replacesDealId : undefined,
+    },
+  });
 }
 
 export function appendImportCompleted(

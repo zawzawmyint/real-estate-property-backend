@@ -2,9 +2,17 @@
 
 Status: Project overview. Foundation, staff authentication/roles, property management, public discovery APIs and demo data are verified.
 
+## Verified locally P3-03 — deal commissions
+
+[Feature specification](specs/deal-commissions/spec.md), [backend-owned contract](specs/deal-commissions/contract.md) and [delivery plan](docs/superpowers/plans/2026-12-07-deal-commissions.md) verify explicit Won-lead deals, receipt collection, full-collection-gated agent payments, corrections and role-redacted records. Backend `bun run check` passed 430 tests in 100 files; frontend `bun run check` passed 502 tests in 70 files and build. The earlier commission Playwright suite passed 10/10 after the tablet layout repair; a later 12-case review matrix had two ambiguous-selector failures, followed by a passing focused desktop/mobile replay. A consistent backup preceded applying all five pending additive migrations to the original local database; existing-row fingerprints/counts, `foreign_key_check` and `db:check` passed, and normal servers were restarted and health-checked. Deployment and production activation are not claimed.
+
+## Verified locally P3-01 — client portal
+
+[Feature specification](specs/client-portal/spec.md), [backend-owned contract](specs/client-portal/contract.md) and [delivery plan](docs/superpowers/plans/2026-11-27-client-portal.md) verify isolated client email/password accounts, saved properties and staff-invited read-only viewing access. Backend checks (417 tests), fresh/populated disposable migrations and `db:check`; frontend API parity, quality gate (487 tests) and production build; focused browser coverage (15 passed, three intentional duplicate skips) and native 200% review passed. A prior broader 102-case browser attempt was not clean: each of its six failures has a passing focused replay. Its additive migration is applied to the original local database; production activation, live SMTP/inbox verification and deployment remain separate.
+
 ## Verified locally P3-04 — record activity log
 
-[Feature specification](specs/record-audit-log/spec.md), [backend-owned contract](specs/record-audit-log/contract.md) and [implementation plan](docs/superpowers/plans/2026-11-26-record-audit-log.md) verify atomic business-change events and full agency reads for Admin/Manager, including Admin actions. Backend `bun run check` passed lint, format, typecheck, build and 390 tests in 89 files; fresh/populated disposable migrations and `db:check` passed. Deployment, normal-database migration, production retention/backup decisions and earlier roadmap release gates remain separate.
+[Feature specification](specs/record-audit-log/spec.md), [backend-owned contract](specs/record-audit-log/contract.md) and [implementation plan](docs/superpowers/plans/2026-11-26-record-audit-log.md) verify atomic business-change events and full agency reads for Admin/Manager, including Admin actions. Backend `bun run check` passed lint, format, typecheck, build and 390 tests in 89 files; fresh/populated disposable migrations and `db:check` passed. Its additive migration is applied to the original local database; deployment, production retention/backup decisions and earlier roadmap release gates remain separate.
 
 ## Verified P2-07
 
@@ -64,7 +72,7 @@ The [November 5 Phase 1 review remediation](specs/phase-one-review-remediation/s
 
 The [Redis notification Pub/Sub specification](specs/notification-redis-pubsub/spec.md) and [implementation plan](docs/superpowers/plans/2026-11-23-notification-redis-pubsub.md) record locally verified opt-in cross-process inbox refresh hints. API startup remains memory by default; Redis mode requires a private Redis URL and environment-specific channel, uses no separate worker, and leaves database inboxes and HTTP/SSE contracts unchanged. This is not production activation, deployed-ingress verification or full multi-host readiness.
 
-Viewing and task workflows are verified. Agent performance reporting is verified; broader reporting remains future work. The frontend pipeline is verified against the existing lead API. Later enhancements and the optional client portal remain subject to the roadmap.
+Viewing and task workflows are verified. Agent performance reporting is verified; broader reporting remains future work. The frontend pipeline is verified against the existing lead API. Remaining Phase 3 enhancements remain subject to the roadmap.
 
 The verified [public contact and agent pages specification](specs/public-contact-and-agents/spec.md) additionally records the public editorial content boundary and property-independent enquiries into existing lead persistence. Its [contract](specs/public-contact-and-agents/contract.md) is implemented. The fictional demo delivery is complete; real-business publication remains an operational content/approval gate.
 

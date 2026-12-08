@@ -269,6 +269,13 @@ export function createPropertyService(
         if (property.publishingState !== 'archived')
           throw conflict('Archive the property before permanent deletion');
 
+        if (await repository.findDealReference(id, tx))
+          throw new AppError(
+            409,
+            'DEAL_REFERENCE_EXISTS',
+            'Properties with deal history cannot be permanently deleted',
+          );
+
         if (await repository.viewingCount(id, tx))
           throw conflict(
             'Properties with viewing history cannot be permanently deleted',

@@ -1,4 +1,7 @@
-import { readProducerConfig } from '../modules/email/email.config.js';
+import {
+  readProducerConfig,
+  readSmtpConfig,
+} from '../modules/email/email.config.js';
 import { readNotificationTransportConfig } from '../modules/notifications/notifications.config.js';
 import { resolve } from 'node:path';
 import { z } from 'zod';
@@ -48,6 +51,15 @@ const schema = z
     APP_ORIGIN: origin.default('http://localhost:3100'),
     BETTER_AUTH_URL: z.url().default('http://localhost:3100/api/v1/auth'),
     BETTER_AUTH_SECRET: z.string().min(32),
+    CLIENT_PORTAL_ENABLED: z.stringbool().default(false),
+    CLIENT_AUTH_SECRET: z.string().optional(),
+    CLIENT_PORTAL_MAIL_MAX_PER_HOUR: z.string().optional(),
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.string().optional(),
+    SMTP_SECURE: z.string().optional(),
+    SMTP_FROM: z.string().optional(),
+    SMTP_USERNAME: z.string().optional(),
+    SMTP_PASSWORD: z.string().optional(),
     INQUIRY_RELAY_SECRET: z.string().min(32).optional(),
     EMAIL_ENQUIRY_NOTIFICATIONS_ENABLED: z.stringbool().default(false),
     EMAIL_STAFF_NOTIFICATIONS_ENABLED: z.stringbool().default(false),
@@ -117,6 +129,24 @@ export function parseEnv(input: Record<string, string | undefined>): Env {
       `Invalid environment configuration: ${result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`,
     );
 
+  if (result.data.CLIENT_PORTAL_ENABLED) {
+    const secret = result.data.CLIENT_AUTH_SECRET;
+    const staffRotationSecrets = input.BETTER_AUTH_SECRETS?.split(',').map(
+      (entry) => entry.slice(entry.indexOf(':') + 1).trim(),
+    );
+    if (
+      !secret ||
+      secret.trim().length < 32 ||
+      secret === result.data.BETTER_AUTH_SECRET ||
+      staffRotationSecrets?.includes(secret)
+    )
+      throw new Error('CLIENT_AUTH_SECRET must be independently configured');
+    if (!input.APP_ORIGIN) throw new Error('Client portal requires APP_ORIGIN');
+    const budget = Number(result.data.CLIENT_PORTAL_MAIL_MAX_PER_HOUR);
+    if (!Number.isSafeInteger(budget) || budget < 1 || budget > 100_000)
+      throw new Error('Invalid CLIENT_PORTAL_MAIL_MAX_PER_HOUR');
+    readSmtpConfig(result.data);
+  }
   readProducerConfig(result.data);
   readNotificationTransportConfig(input);
 

@@ -28,7 +28,7 @@ const list = z
     actorId: z.string().trim().min(1).max(128).optional(),
     actorKind: z.enum(['staff', 'website', 'system']).optional(),
     entityType: z
-      .enum(['property', 'lead', 'viewing', 'task', 'import'])
+      .enum(['property', 'lead', 'viewing', 'task', 'deal', 'import'])
       .optional(),
     entityId: z.uuid().optional(),
     action: z.enum(actions).optional(),

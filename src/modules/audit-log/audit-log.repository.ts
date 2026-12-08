@@ -46,7 +46,7 @@ export async function listEvents(tx: Transaction, q: ListQuery) {
         });
 
   const available = new Set<string>();
-  for (const type of ['property', 'lead', 'viewing', 'task'] as const) {
+  for (const type of ['property', 'lead', 'viewing', 'task', 'deal'] as const) {
     const ids = rows
       .filter((row) => row.entityType === type)
       .map((row) => row.entityId);
@@ -59,7 +59,9 @@ export async function listEvents(tx: Transaction, q: ListQuery) {
           ? await tx.lead.findMany(query)
           : type === 'viewing'
             ? await tx.viewing.findMany(query)
-            : await tx.task.findMany(query);
+            : type === 'task'
+              ? await tx.task.findMany(query)
+              : await tx.deal.findMany(query);
     for (const { id } of found) available.add(type + ':' + id);
   }
 

@@ -81,6 +81,13 @@ const fieldsByAction = {
   'task.updated': ['dueAt', 'title', 'notes'],
   'task.completed': ['status'],
   'task.cancelled': ['status'],
+  'deal.created': ['replacesDealId'],
+  'deal.terms_updated': [],
+  'deal.receipt_recorded': ['entryId'],
+  'deal.payout_recorded': ['entryId'],
+  'deal.entry_voided': ['entryId'],
+  'deal.voided': [],
+  'deal.replaced': ['replacementDealId'],
   'import.completed': [],
 };
 export type AuditAction = keyof typeof fieldsByAction;
@@ -90,7 +97,7 @@ export type ImportGroup = { id: string; kind: 'property' | 'lead' };
 export type RecordChange = {
   actor: Identity | null;
   source?: 'website' | 'system';
-  entityType: 'property' | 'lead' | 'viewing' | 'task';
+  entityType: 'property' | 'lead' | 'viewing' | 'task' | 'deal';
   entityId: string;
   label?: string;
   action: Exclude<AuditAction, 'import.completed'>;
@@ -137,6 +144,8 @@ function value(field: string, raw: unknown) {
   if (['dueAt', 'startsAt', 'endsAt'].includes(field))
     return new Date(z.union([z.date(), z.string()]).parse(raw)).toISOString();
   if (field === 'photoIds') return z.array(uuid).parse(raw);
+  if (['entryId', 'replacementDealId', 'replacesDealId'].includes(field))
+    return uuid.parse(raw);
   if (['bedrooms', 'bathrooms', 'areaHundredths'].includes(field))
     return z.number().int().parse(raw);
   if (['featured', 'isDemo'].includes(field)) return z.boolean().parse(raw);

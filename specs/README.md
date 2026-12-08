@@ -1,8 +1,16 @@
 # Feature specifications
 
+## Deal commissions — implemented locally
+
+- [P3-03 deal commissions and agent shares](deal-commissions/spec.md), [backend-owned contract](deal-commissions/contract.md) and [implementation plan](../docs/superpowers/plans/2026-12-07-deal-commissions.md): implemented explicit deals, exact integer financial aggregates, full-collection-before-payment, actor-scoped idempotency and private role-specific records. Backend full checks (430 tests in 100 files), `db:check` and the original-local-database migration integrity check passed; deployment and production activation remain separate.
+
+## Client portal — verified locally
+
+- [P3-01 client portal](client-portal/spec.md), [backend-owned contract](client-portal/contract.md) and [delivery plan](../docs/superpowers/plans/2026-11-27-client-portal.md): verified isolated client signup, saved properties and invitation-linked read-only appointments. Its additive migration is applied to the original local database; production activation, live SMTP/inbox verification and deployment are not claimed.
+
 ## Record activity log — verified locally
 
-- [P3-04 record activity log](record-audit-log/spec.md), [backend-owned contract](record-audit-log/contract.md) and [implementation plan](../docs/superpowers/plans/2026-11-26-record-audit-log.md): locally verified atomic business-change events and Admin/Manager agency-wide reads, including Admin actions. Deployment and normal-database migration are not claimed.
+- [P3-04 record activity log](record-audit-log/spec.md), [backend-owned contract](record-audit-log/contract.md) and [implementation plan](../docs/superpowers/plans/2026-11-26-record-audit-log.md): locally verified atomic business-change events and Admin/Manager agency-wide reads, including Admin actions. Its additive migration is applied to the original local database; deployment remains separate.
 
 ## Redis notification transport — implemented locally
 

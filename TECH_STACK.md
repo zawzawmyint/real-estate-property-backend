@@ -2,14 +2,14 @@
 
 This document records the installed foundation and the tools discussed for later features. **Planned does not mean installed or implemented.** No deferred dependency should be installed until its feature needs it.
 
-Last reconciled: **2026-10-29**. Feature scope and progress live in the [master roadmap](ROADMAP.md); this document tracks technical choices and their adoption status.
+Last reconciled: **2026-11-30**. Feature scope and progress live in the [master roadmap](ROADMAP.md); this document tracks technical choices and their adoption status.
 
 ## Architecture and runtime
 
 | Area                | Current choice                                                                                           | Status                                                             |
 | ------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Frontend repository | `frontend/`: one Next.js application for the public website and CRM; client portal later                 | Foundation implemented                                             |
-| Backend repository  | `backend/`: separate Express application owning business rules, permissions, database access and storage | Property and lead-management APIs implemented                      |
+| Frontend repository | `frontend/`: one Next.js application for the public website, CRM and client portal                       | Foundation and locally verified portal implemented                 |
+| Backend repository  | `backend/`: separate Express application owning business rules, permissions, database access and storage | Property, lead-management and client-portal APIs implemented       |
 | Runtime             | Node.js 24 LTS; `.node-version` pins 24.14.1 in both repositories                                        | Configured and verified                                            |
 | Package manager     | Bun 1.3.14, independent `bun.lock` files                                                                 | Configured and verified; Bun is not the chosen application runtime |
 | Database            | SQLite through Prisma and its SQLite adapter                                                             | Auth, property/photo and lead schema migrations verified           |
@@ -137,6 +137,8 @@ Creating dated tasks and highlighting overdue tasks in P1-26–P1-27 does not by
 ## Shared transactional email delivery
 
 The [website enquiry email specification](specs/lead-auto-reply/spec.md) and [shared transactional email specification](specs/transactional-emails/spec.md) implement a database outbox, Redis/BullMQ, ioredis and Nodemailer SMTP in one separate backend worker. The `transactional-emails` queue handles the acknowledgement plus staff assignment, viewing, task and website-enquiry messages and customer viewing messages. It uses application-specific queue prefixes, AES-GCM payload keys and stable non-secret occurrence/recipient deduplication. The [Redis notification Pub/Sub specification](specs/notification-redis-pubsub/spec.md) additionally uses installed ioredis for an opt-in API-local dedicated publisher/subscriber pair; it defaults to memory, has no worker, and does not reuse queue clients. Isolated runtime tests used Redis 7.2.4; compose/CI pin Redis 8.2.10, whose Docker image was not run locally. Live SMTP, provider quota, sender authorization and production Redis/worker hosting are not configured or verified.
+
+The locally verified [client portal](specs/client-portal/spec.md) reuses the installed Better Auth, Nodemailer SMTP configuration and existing frontend form/API-generation tooling; it adds no dependency or version. Its client identity realm, mail budget and mail limiter are separate from staff authentication and the transactional-email worker. Local full-backend tests used Redis 8.2.10 on Windows; this did not activate any Docker image, production portal limits or live mail.
 
 ## Future database and storage options
 

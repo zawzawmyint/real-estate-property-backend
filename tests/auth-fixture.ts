@@ -12,6 +12,8 @@ import { preparePublicChatFixture } from './public-chat-fixture.js';
 import { readNotificationTransportConfig } from '../src/modules/notifications/notifications.config.js';
 import { startRedisNotificationTransport } from '../src/modules/notifications/notifications.redis-transport.js';
 import { createLogger } from '../src/shared/logger.js';
+import { createClientPortalRuntime } from '../src/modules/client-auth/client-auth.runtime.js';
+import type { EmailSender } from '../src/modules/email/email.sender.js';
 
 export const testSecret = 'test-only-secret-for-authentication-integration';
 
@@ -21,6 +23,7 @@ export async function authFixture(
     email?: boolean;
     transactionalEmails?: boolean;
     notificationRedis?: boolean;
+    clientPortal?: { sender: EmailSender };
   } = {},
 ) {
   const port = process.env.E2E_BACKEND_PORT;
@@ -37,6 +40,20 @@ export async function authFixture(
     NODE_ENV: 'test',
     INQUIRY_RELAY_SECRET: process.env.INQUIRY_RELAY_SECRET,
     LOG_LEVEL: 'silent',
+    ...(options.clientPortal
+      ? {
+          CLIENT_PORTAL_ENABLED: 'true',
+          CLIENT_AUTH_SECRET: 'test-only-independent-client-portal-auth-secret',
+          CLIENT_PORTAL_MAIL_MAX_PER_HOUR: '500',
+          APP_ORIGIN: process.env.E2E_APP_ORIGIN ?? 'http://localhost:3100',
+          BETTER_AUTH_URL: `${process.env.E2E_APP_ORIGIN ?? 'http://localhost:3100'}/api/v1/auth`,
+          SMTP_HOST: '127.0.0.1',
+          SMTP_PORT: '587',
+          SMTP_SECURE: 'false',
+          SMTP_FROM: 'agency@example.test',
+          SMTP_REPLY_TO: 'help@example.test',
+        }
+      : {}),
     ...(options.notificationRedis
       ? {
           NOTIFICATION_SIGNAL_TRANSPORT: 'redis',
@@ -100,6 +117,9 @@ export async function authFixture(
 
   await backfillLeadPhoneCanonical(database);
   const auth = createStaffAuth(env, database);
+  const portalRuntime = options.clientPortal
+    ? createClientPortalRuntime(env, database, options.clientPortal.sender)
+    : undefined;
   const config = readNotificationTransportConfig({
     NOTIFICATION_SIGNAL_TRANSPORT: env.NOTIFICATION_SIGNAL_TRANSPORT,
     NOTIFICATION_REDIS_CHANNEL: env.NOTIFICATION_REDIS_CHANNEL,
@@ -119,6 +139,7 @@ export async function authFixture(
     notificationRuntime
       ? { transport: notificationRuntime.transport }
       : undefined,
+    portalRuntime,
   );
 
   return {
@@ -126,11 +147,13 @@ export async function authFixture(
     env,
     database,
     auth,
+    portalRuntime,
     operator: createStaffOperator(auth, database),
     app,
 
     async close() {
       app.closeNotificationStreams();
+      portalRuntime?.close();
       await notificationRuntime?.close();
       await database.$disconnect();
       await rm(directory, { recursive: true, force: true });

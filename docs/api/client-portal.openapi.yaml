@@ -1,0 +1,1306 @@
+openapi: 3.1.0
+info:
+  title: Client portal API
+  version: 1.0.0
+  description: >-
+    Verified client accounts, private saved properties, explicitly invited viewing access and staff lead
+    controls. Portal routes are available when the feature is enabled. All responses use Cache-Control:
+    no-store. Every mutation requires the configured application Origin. Business JSON bodies are limited to
+    16 KiB.
+paths:
+  /api/v1/public/client-portal:
+    get:
+      operationId: getClientPortalAvailability
+      summary: Read whether the portal is enabled
+      security: []
+      responses:
+        '200':
+          description: Read whether the portal is enabled
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientPortalAvailability'
+  /api/v1/client/saved-properties:
+    get:
+      operationId: listClientSavedProperties
+      summary: List the current client’s saved properties
+      description: >-
+        Orders by savedAt descending then propertyId ascending. Private or unavailable listings return only
+        their saved identifier and date.
+      security:
+        - ClientCookie: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: List the current client’s saved properties
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientSavedPropertyPage'
+        '401':
+          $ref: '#/components/responses/BusinessError'
+        '403':
+          $ref: '#/components/responses/BusinessError'
+        '422':
+          $ref: '#/components/responses/BusinessError'
+        '500':
+          $ref: '#/components/responses/BusinessError'
+  /api/v1/client/saved-properties/state:
+    get:
+      operationId: getClientSavedPropertyIds
+      summary: Read the current client’s saved property IDs
+      description: Includes unavailable saved properties. Accepts no query parameters.
+      security:
+        - ClientCookie: []
+      responses:
+        '200':
+          description: Up to 200 saved IDs in ascending order
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientSavedPropertyIds'
+        '401':
+          $ref: '#/components/responses/BusinessError'
+        '403':
+          $ref: '#/components/responses/BusinessError'
+        '422':
+          $ref: '#/components/responses/BusinessError'
+        '500':
+          $ref: '#/components/responses/BusinessError'
+  /api/v1/client/saved-properties/{propertyId}:
+    put:
+      operationId: saveClientProperty
+      summary: Save an available published property
+      description: >-
+        An existing save succeeds even at the 200-property limit. A new save at capacity returns
+        SAVED_PROPERTY_LIMIT. No request body.
+      security:
+        - ClientCookie: []
+      parameters:
+        - name: propertyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Save an available published property
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientSavedState'
+        '401':
+          $ref: '#/components/responses/BusinessError'
+        '403':
+          $ref: '#/components/responses/BusinessError'
+        '404':
+          $ref: '#/components/responses/BusinessError'
+        '409':
+          $ref: '#/components/responses/BusinessError'
+        '422':
+          $ref: '#/components/responses/BusinessError'
+        '500':
+          $ref: '#/components/responses/BusinessError'
+    delete:
+      operationId: removeClientSavedProperty
+      summary: Remove the current client’s saved property
+      security:
+        - ClientCookie: []
+      parameters:
+        - name: propertyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Request completed.
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+        '401':
+          $ref: '#/components/responses/BusinessError'
+        '403':
+          $ref: '#/components/responses/BusinessError'
+        '422':
+          $ref: '#/components/responses/BusinessError'
+        '500':
+          $ref: '#/components/responses/BusinessError'
+  /api/v1/client/viewings:
+    get:
+      operationId: listClientViewings
+      summary: List the current client’s linked viewing appointments
+      description: >-
+        Upcoming includes scheduled appointments starting at or after now, earliest first. History includes
+        every other appointment, latest first. The appointment ID breaks start-time ties in the same
+        direction.
+      security:
+        - ClientCookie: []
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - upcoming
+              - history
+            default: upcoming
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: List the current client’s linked viewing appointments
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientViewingPage'
+        '401':
+          $ref: '#/components/responses/BusinessError'
+        '403':
+          $ref: '#/components/responses/BusinessError'
+        '422':
+          $ref: '#/components/responses/BusinessError'
+        '500':
+          $ref: '#/components/responses/BusinessError'
+  /api/v1/client/invitations/accept:
+    post:
+      operationId: acceptClientInvitation
+      summary: Accept an invitation as its verified recipient
+      description: >-
+        Same-account replay succeeds while the original link exists. Invalid claims return INVITATION_INVALID
+        without lead or recipient details.
+      security:
+        - ClientCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientInvitationToken'
+      responses:
+        '200':
+          description: Accept an invitation as its verified recipient
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientInvitationAccepted'
+        '400':
+          $ref: '#/components/responses/BusinessError'
+        '401':
+          $ref: '#/components/responses/BusinessError'
+        '403':
+          $ref: '#/components/responses/BusinessError'
+        '409':
+          $ref: '#/components/responses/BusinessError'
+        '413':
+          $ref: '#/components/responses/BusinessError'
+        '415':
+          $ref: '#/components/responses/BusinessError'
+        '422':
+          $ref: '#/components/responses/BusinessError'
+        '500':
+          $ref: '#/components/responses/BusinessError'
+  /api/v1/staff/leads/{leadId}/client-portal:
+    get:
+      operationId: getLeadClientPortalStatus
+      summary: Read current staff-visible invitation and link status
+      security:
+        - StaffCookie: []
+      parameters:
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Read current staff-visible invitation and link status
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientPortalStatus'
+        '401':
+          $ref: '#/components/responses/BusinessError'
+        '403':
+          $ref: '#/components/responses/BusinessError'
+        '404':
+          $ref: '#/components/responses/BusinessError'
+        '422':
+          $ref: '#/components/responses/BusinessError'
+        '500':
+          $ref: '#/components/responses/BusinessError'
+  /api/v1/staff/leads/{leadId}/client-invitations:
+    post:
+      operationId: issueLeadClientInvitation
+      summary: Submit an invitation to the current lead email
+      description: >-
+        Agents need current assignment. Managers and admins may invite agency-wide. Only confirmed SMTP
+        submission and a second live authorization check activate the staged invitation.
+      security:
+        - StaffCookie: []
+      parameters:
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientInvitationInput'
+      responses:
+        '201':
+          description: Submit an invitation to the current lead email
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientInvitationSubmitted'
+        '400':
+          $ref: '#/components/responses/BusinessError'
+        '401':
+          $ref: '#/components/responses/BusinessError'
+        '403':
+          $ref: '#/components/responses/BusinessError'
+        '404':
+          $ref: '#/components/responses/BusinessError'
+        '409':
+          $ref: '#/components/responses/BusinessError'
+        '413':
+          $ref: '#/components/responses/BusinessError'
+        '415':
+          $ref: '#/components/responses/BusinessError'
+        '422':
+          $ref: '#/components/responses/BusinessError'
+        '429':
+          $ref: '#/components/responses/BusinessRateLimit'
+        '500':
+          $ref: '#/components/responses/BusinessError'
+        '503':
+          $ref: '#/components/responses/BusinessError'
+  /api/v1/staff/leads/{leadId}/client-invitations/{invitationId}:
+    delete:
+      operationId: revokeLeadClientInvitation
+      summary: Revoke an invitation for an accessible lead
+      security:
+        - StaffCookie: []
+      parameters:
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: invitationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Request completed.
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+        '401':
+          $ref: '#/components/responses/BusinessError'
+        '403':
+          $ref: '#/components/responses/BusinessError'
+        '404':
+          $ref: '#/components/responses/BusinessError'
+        '422':
+          $ref: '#/components/responses/BusinessError'
+        '500':
+          $ref: '#/components/responses/BusinessError'
+  /api/v1/staff/leads/{leadId}/client-link:
+    delete:
+      operationId: unlinkLeadClient
+      summary: Unlink the client and invalidate outstanding invitations
+      description: Requires a current manager or admin. Idempotent.
+      security:
+        - StaffCookie: []
+      parameters:
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Request completed.
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+        '401':
+          $ref: '#/components/responses/BusinessError'
+        '403':
+          $ref: '#/components/responses/BusinessError'
+        '404':
+          $ref: '#/components/responses/BusinessError'
+        '422':
+          $ref: '#/components/responses/BusinessError'
+        '500':
+          $ref: '#/components/responses/BusinessError'
+  /api/v1/client-auth/sign-up/email:
+    post:
+      operationId: signUpClient
+      summary: Register a client and submit verification mail
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientSignupInput'
+      responses:
+        '200':
+          description: Register a client and submit verification mail
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientAuthAcknowledgement'
+        '400':
+          $ref: '#/components/responses/NativeError'
+        '401':
+          $ref: '#/components/responses/NativeError'
+        '403':
+          $ref: '#/components/responses/NativeError'
+        '413':
+          $ref: '#/components/responses/NativeError'
+        '415':
+          $ref: '#/components/responses/NativeError'
+        '422':
+          $ref: '#/components/responses/NativeError'
+        '429':
+          $ref: '#/components/responses/NativeRateLimit'
+        '500':
+          $ref: '#/components/responses/NativeError'
+  /api/v1/client-auth/sign-in/email:
+    post:
+      operationId: signInClient
+      summary: Sign in with verified email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientSigninInput'
+      responses:
+        '200':
+          description: Sign in with verified email and password
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientSigninResult'
+        '400':
+          $ref: '#/components/responses/NativeError'
+        '401':
+          $ref: '#/components/responses/NativeError'
+        '403':
+          $ref: '#/components/responses/NativeError'
+        '413':
+          $ref: '#/components/responses/NativeError'
+        '415':
+          $ref: '#/components/responses/NativeError'
+        '422':
+          $ref: '#/components/responses/NativeError'
+        '429':
+          $ref: '#/components/responses/NativeRateLimit'
+        '500':
+          $ref: '#/components/responses/NativeError'
+  /api/v1/client-auth/sign-out:
+    post:
+      operationId: signOutClient
+      summary: Sign out of the client portal
+      security:
+        - ClientCookie: []
+        - {}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: Sign out of the client portal
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [success]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        '400':
+          $ref: '#/components/responses/NativeError'
+        '401':
+          $ref: '#/components/responses/NativeError'
+        '403':
+          $ref: '#/components/responses/NativeError'
+        '413':
+          $ref: '#/components/responses/NativeError'
+        '415':
+          $ref: '#/components/responses/NativeError'
+        '422':
+          $ref: '#/components/responses/NativeError'
+        '429':
+          $ref: '#/components/responses/NativeRateLimit'
+        '500':
+          $ref: '#/components/responses/NativeError'
+  /api/v1/client-auth/get-session:
+    get:
+      operationId: getClientSession
+      summary: Read the live client identity or null
+      security:
+        - ClientCookie: []
+        - {}
+      responses:
+        '200':
+          description: Read the live client identity or null
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientAuthSessionResult'
+        '400':
+          $ref: '#/components/responses/NativeError'
+        '401':
+          $ref: '#/components/responses/NativeError'
+        '403':
+          $ref: '#/components/responses/NativeError'
+        '500':
+          $ref: '#/components/responses/NativeError'
+  /api/v1/client-auth/send-verification-email:
+    post:
+      operationId: sendClientVerification
+      summary: Request a verification email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientResendInput'
+      responses:
+        '200':
+          description: Request a verification email
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientAuthAcknowledgement'
+        '400':
+          $ref: '#/components/responses/NativeError'
+        '401':
+          $ref: '#/components/responses/NativeError'
+        '403':
+          $ref: '#/components/responses/NativeError'
+        '413':
+          $ref: '#/components/responses/NativeError'
+        '415':
+          $ref: '#/components/responses/NativeError'
+        '422':
+          $ref: '#/components/responses/NativeError'
+        '429':
+          $ref: '#/components/responses/NativeRateLimit'
+        '500':
+          $ref: '#/components/responses/NativeError'
+  /api/v1/client-auth/verify-email:
+    get:
+      operationId: verifyClientEmail
+      summary: Verify a client email without creating a session
+      security: []
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 4096
+            writeOnly: true
+        - name: callbackURL
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uri
+            description: If supplied, must equal APP_ORIGIN/portal/verify-email.
+      responses:
+        '200':
+          description: Verify a client email without creating a session
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientVerifyResult'
+        '302':
+          description: Redirect to the explicitly allowlisted verification callback.
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+            Location:
+              schema:
+                type: string
+                format: uri
+        '400':
+          $ref: '#/components/responses/NativeError'
+        '401':
+          $ref: '#/components/responses/NativeError'
+        '403':
+          $ref: '#/components/responses/NativeError'
+        '500':
+          $ref: '#/components/responses/NativeError'
+  /api/v1/client-auth/request-password-reset:
+    post:
+      operationId: requestClientPasswordReset
+      summary: Request a password reset email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientRecoveryInput'
+      responses:
+        '200':
+          description: Request a password reset email
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientAuthAcknowledgement'
+        '400':
+          $ref: '#/components/responses/NativeError'
+        '401':
+          $ref: '#/components/responses/NativeError'
+        '403':
+          $ref: '#/components/responses/NativeError'
+        '413':
+          $ref: '#/components/responses/NativeError'
+        '415':
+          $ref: '#/components/responses/NativeError'
+        '422':
+          $ref: '#/components/responses/NativeError'
+        '429':
+          $ref: '#/components/responses/NativeRateLimit'
+        '500':
+          $ref: '#/components/responses/NativeError'
+  /api/v1/client-auth/reset-password:
+    post:
+      operationId: resetClientPassword
+      summary: Reset the password and revoke client sessions
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientResetInput'
+      responses:
+        '200':
+          description: Reset the password and revoke client sessions
+          headers:
+            Cache-Control:
+              description: These responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientAuthAcknowledgement'
+        '400':
+          $ref: '#/components/responses/NativeError'
+        '401':
+          $ref: '#/components/responses/NativeError'
+        '403':
+          $ref: '#/components/responses/NativeError'
+        '413':
+          $ref: '#/components/responses/NativeError'
+        '415':
+          $ref: '#/components/responses/NativeError'
+        '422':
+          $ref: '#/components/responses/NativeError'
+        '429':
+          $ref: '#/components/responses/NativeRateLimit'
+        '500':
+          $ref: '#/components/responses/NativeError'
+components:
+  securitySchemes:
+    ClientCookie:
+      type: apiKey
+      in: cookie
+      name: agency.client.session
+      description: Production uses __Host-agency.client.session with Secure.
+    StaffCookie:
+      type: apiKey
+      in: cookie
+      name: agency.session
+      description: Production uses __Host-agency.session with Secure.
+  schemas:
+    ClientSavedProperty:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - propertyId
+            - savedAt
+            - available
+            - property
+          properties:
+            propertyId:
+              type: string
+              format: uuid
+            savedAt:
+              type: string
+              format: date-time
+            available:
+              type: boolean
+              const: true
+            property:
+              $ref: ./openapi.yaml#/components/schemas/PublicPropertySummary
+        - type: object
+          additionalProperties: false
+          required:
+            - propertyId
+            - savedAt
+            - available
+            - property
+          properties:
+            propertyId:
+              type: string
+              format: uuid
+            savedAt:
+              type: string
+              format: date-time
+            available:
+              type: boolean
+              const: false
+            property:
+              type: 'null'
+    ClientSavedPropertyPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientSavedProperty'
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        total:
+          type: integer
+          minimum: 0
+    ClientViewing:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - property
+        - startsAt
+        - endsAt
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        property:
+          type: object
+          additionalProperties: false
+          required:
+            - title
+            - location
+            - publicUrl
+          properties:
+            title:
+              type: string
+            location:
+              type:
+                - string
+                - 'null'
+            publicUrl:
+              type:
+                - string
+                - 'null'
+              description: Application-relative link to a currently public listing.
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - scheduled
+            - completed
+            - cancelled
+    ClientViewingPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientViewing'
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        total:
+          type: integer
+          minimum: 0
+    ClientPortalStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - linked
+        - pendingInvitation
+      properties:
+        linked:
+          type: boolean
+        pendingInvitation:
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - expiresAt
+                - valid
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                expiresAt:
+                  type: string
+                  format: date-time
+                valid:
+                  type: boolean
+    ClientInvitationSubmitted:
+      type: object
+      additionalProperties: false
+      required:
+        - invitationId
+        - expiresAt
+        - delivery
+      properties:
+        invitationId:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+        delivery:
+          type: string
+          const: submitted
+    ClientSavedPropertyIds:
+      type: object
+      additionalProperties: false
+      required: [propertyIds]
+      properties:
+        propertyIds:
+          type: array
+          uniqueItems: true
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+    ClientSavedState:
+      type: object
+      additionalProperties: false
+      required:
+        - propertyId
+        - saved
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        saved:
+          type: boolean
+          const: true
+    ClientPortalAvailability:
+      type: object
+      additionalProperties: false
+      required:
+        - enabled
+      properties:
+        enabled:
+          type: boolean
+    ClientInvitationAccepted:
+      type: object
+      additionalProperties: false
+      required:
+        - linked
+      properties:
+        linked:
+          type: boolean
+          const: true
+    ClientInvitationInput:
+      type: object
+      additionalProperties: false
+      required:
+        - expectedVersion
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+    ClientInvitationToken:
+      type: object
+      additionalProperties: false
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43}$
+          maxLength: 512
+          writeOnly: true
+    ClientPortalError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+            - code
+            - message
+            - requestId
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string
+    ClientSignupInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+        callbackURL:
+          type: string
+          format: uri
+          description: If supplied, must equal APP_ORIGIN/portal/verify-email.
+    ClientSigninInput:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+        rememberMe:
+          type: boolean
+    ClientResendInput:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        callbackURL:
+          type: string
+          format: uri
+          description: If supplied, must equal APP_ORIGIN/portal/verify-email.
+    ClientRecoveryInput:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        redirectTo:
+          type: string
+          format: uri
+          description: If supplied, must equal APP_ORIGIN/portal/reset-password.
+    ClientResetInput:
+      type: object
+      additionalProperties: false
+      required:
+        - newPassword
+        - token
+      properties:
+        newPassword:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+        token:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          writeOnly: true
+    ClientAuthAcknowledgement:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: boolean
+          const: true
+    ClientAuthUser:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - email
+        - emailVerified
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        emailVerified:
+          type: boolean
+        image:
+          type:
+            - string
+            - 'null'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ClientAuthSession:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - userId
+        - token
+        - expiresAt
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        ipAddress:
+          type:
+            - string
+            - 'null'
+        userAgent:
+          type:
+            - string
+            - 'null'
+    ClientAuthSessionResult:
+      oneOf:
+        - type: 'null'
+        - type: object
+          additionalProperties: false
+          required:
+            - session
+            - user
+          properties:
+            session:
+              $ref: '#/components/schemas/ClientAuthSession'
+            user:
+              $ref: '#/components/schemas/ClientAuthUser'
+    ClientSigninResult:
+      type: object
+      additionalProperties: false
+      required:
+        - redirect
+        - token
+        - user
+      properties:
+        redirect:
+          type: boolean
+        token:
+          type: string
+        url:
+          type:
+            - string
+            - 'null'
+        user:
+          $ref: '#/components/schemas/ClientAuthUser'
+    ClientVerifyResult:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - user
+      properties:
+        status:
+          type: boolean
+          const: true
+        user:
+          type: 'null'
+    ClientAuthError:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+  responses:
+    BusinessError:
+      description: Client portal request failed.
+      headers:
+        Cache-Control:
+          description: These responses must not be cached.
+          schema:
+            type: string
+            const: no-store
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ClientPortalError'
+    BusinessRateLimit:
+      description: Too many attempts or mail submissions.
+      headers:
+        Cache-Control:
+          description: These responses must not be cached.
+          schema:
+            type: string
+            const: no-store
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+          description: Seconds before another attempt.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ClientPortalError'
+    NativeError:
+      description: Native authentication request failed.
+      headers:
+        Cache-Control:
+          description: These responses must not be cached.
+          schema:
+            type: string
+            const: no-store
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ClientAuthError'
+    NativeRateLimit:
+      description: Too many attempts or mail submissions.
+      headers:
+        Cache-Control:
+          description: These responses must not be cached.
+          schema:
+            type: string
+            const: no-store
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+          description: Seconds before another attempt.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ClientAuthError'

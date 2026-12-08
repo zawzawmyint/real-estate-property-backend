@@ -298,6 +298,10 @@ export function createPropertyRepository(database: Database) {
       return tx.viewing.count({ where: { propertyId } });
     },
 
+    findDealReference(propertyId: string, tx: Transaction) {
+      return tx.deal.findFirst({ where: { propertyId }, select: { id: true } });
+    },
+
     remove(id: string, tx: Transaction) {
       return tx.property.delete({ where: { id }, select: { id: true } });
     },

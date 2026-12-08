@@ -9,6 +9,7 @@ import { seedDemoProperties } from '../src/modules/properties/demo-seed.js';
 import { leadSearch } from '../src/modules/leads/leads.repository.js';
 import { preparePublicChatListing } from '../tests/public-chat-fixture.js';
 import { seedAgentPerformanceBrowserFixture } from '../tests/agent-performance-browser-fixture.js';
+import { clientPortalBrowserMail } from '../tests/client-portal-browser-mail.js';
 
 const password = process.env.STAFF_E2E_PASSWORD;
 
@@ -20,11 +21,16 @@ if (!password || password.length < 12 || password.length > 128)
 
 const publicChat = process.env.STAFF_E2E_PUBLIC_CHAT === '1';
 const transactionalEmails = process.env.STAFF_E2E_TRANSACTIONAL_EMAILS === '1';
+const portalMail =
+  process.env.STAFF_E2E_CLIENT_PORTAL === '1'
+    ? await clientPortalBrowserMail()
+    : undefined;
 const fixture = await authFixture({
   publicChat,
   email: process.env.STAFF_E2E_EMAIL === '1',
   transactionalEmails,
   notificationRedis: process.env.STAFF_E2E_NOTIFICATION_REDIS === '1',
+  ...(portalMail ? { clientPortal: { sender: portalMail.sender } } : {}),
 });
 const closeEmailFixture =
   process.env.STAFF_E2E_EMAIL === '1' || transactionalEmails
@@ -65,6 +71,8 @@ for (const project of ['desktop', 'mobile'])
 // Data-tool suites keep real sign-in quotas independent of property workflows.
 for (const namespace of [
   'activity-log',
+  'client-portal',
+  'deal-commissions',
   'csv-export',
   'lead-import',
   'property-import',
@@ -78,6 +86,15 @@ for (const namespace of [
         password,
         role,
       });
+
+// Financial journeys need a second isolated Agent for own-record disclosure checks.
+for (const project of ['desktop', 'mobile'])
+  await fixture.operator.create({
+    name: `Deal commissions ${project} other Agent`,
+    email: `e2e-deal-commissions-${project}-other-agent@example.com`,
+    password,
+    role: 'agent',
+  });
 
 // The gallery test signs in independently of the property worker's session cache.
 await fixture.operator.create({
@@ -359,6 +376,7 @@ server.once('listening', () => console.info('AUTH_E2E_READY'));
 server.on('error', async (error: NodeJS.ErrnoException) => {
   console.error('AUTH_E2E_LISTEN_ERROR', error.code ?? 'UNKNOWN');
   await closeEmailFixture?.();
+  await portalMail?.close();
   await fixture.close();
   process.exitCode = 1;
 });
@@ -372,6 +390,7 @@ function stop() {
   fixture.app.closeNotificationStreams();
   server.close(async () => {
     await closeEmailFixture?.();
+    await portalMail?.close();
     await fixture.close();
   });
 }

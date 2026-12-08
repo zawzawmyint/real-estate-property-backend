@@ -1,3 +1,7 @@
+import {
+  createClientPortalRuntime,
+  type ClientPortalRuntime,
+} from './modules/client-auth/client-auth.runtime.js';
 import { verifyLeadPhoneCanonical } from './modules/leads/lead-phone-backfill.js';
 import { createDatabase } from './infrastructure/database/client.js';
 import { createStaffAuth } from './modules/auth/auth.js';
@@ -24,12 +28,15 @@ try {
 }
 let notificationRuntime:
   Awaited<ReturnType<typeof startRedisNotificationTransport>> | undefined;
+let portalRuntime: ClientPortalRuntime | undefined;
 let app: ReturnType<typeof createApp>;
 try {
   const auth = createStaffAuth(env, database);
   const config = readNotificationTransportConfig(process.env);
   if (config.mode === 'redis')
     notificationRuntime = await startRedisNotificationTransport(config, logger);
+  if (env.CLIENT_PORTAL_ENABLED)
+    portalRuntime = createClientPortalRuntime(env, database);
   app = createApp(
     env,
     auth,
@@ -40,8 +47,10 @@ try {
     notificationRuntime
       ? { transport: notificationRuntime.transport }
       : undefined,
+    portalRuntime,
   );
 } catch {
+  portalRuntime?.close();
   await notificationRuntime?.close();
   await database.$disconnect();
   logger.fatal({ code: 'API_STARTUP_FAILED' }, 'API startup failed');
@@ -114,6 +123,7 @@ function shutdown(signal: string) {
   server.close(async (error) => {
     try {
       await reminderScan;
+      portalRuntime?.close();
       await notificationRuntime?.close();
       await database.$disconnect();
       if (error) process.exitCode = 1;
