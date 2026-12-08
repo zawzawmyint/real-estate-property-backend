@@ -1,4 +1,8 @@
+import { mountClientAuth } from './modules/client-auth/client-auth.routes.js';
+import type { ClientPortalRuntime } from './modules/client-auth/client-auth.runtime.js';
+import { mountClientPortal } from './modules/client-portal/client-portal.routes.js';
 import { mountAuditLog } from './modules/audit-log/audit-log.routes.js';
+import { mountDealCommissions } from './modules/deal-commissions/deal-commissions.routes.js';
 import { mountDashboard } from './modules/dashboard/dashboard.routes.js';
 import { mountAgentPerformance } from './modules/reports/agent-performance/agent-performance.routes.js';
 import { mountTasks } from './modules/tasks/tasks.routes.js';
@@ -47,6 +51,7 @@ export function createApp(
   readAgencyCatalog?: () => unknown,
   fetchPublicChat?: typeof fetch,
   notificationOptions?: NotificationOptions,
+  portalRuntime?: ClientPortalRuntime,
 ) {
   const app = express();
   const logger = createLogger(env.LOG_LEVEL);
@@ -86,6 +91,22 @@ export function createApp(
     next();
   });
 
+  app.get('/api/v1/public/client-portal', (_req, res) => {
+    res
+      .set('Cache-Control', 'no-store')
+      .json({ enabled: env.CLIENT_PORTAL_ENABLED && Boolean(portalRuntime) });
+  });
+  if (env.CLIENT_PORTAL_ENABLED && portalRuntime) {
+    mountClientAuth(app, env, portalRuntime);
+    mountClientPortal(
+      app,
+      auth,
+      env,
+      database,
+      portalRuntime,
+      propertyStorage ?? storage,
+    );
+  }
   mountAuth(app, auth, env);
   mountLeads(
     app,
@@ -100,6 +121,7 @@ export function createApp(
   mountNotifications(app, auth, env, notifications, streams);
   mountDashboard(app, auth, database);
   mountAuditLog(app, auth, database);
+  mountDealCommissions(app, auth, env, database);
   mountAgentPerformance(app, auth, database);
   mountAgency(app, readAgencyCatalog);
   mountProperties(app, auth, env, properties);

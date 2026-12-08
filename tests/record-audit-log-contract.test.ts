@@ -28,17 +28,32 @@ it.each(['record-audit-log.openapi.yaml', 'openapi.yaml'])(
         string,
         {
           get: {
-            parameters: { name: string; required?: boolean }[];
+            parameters: {
+              name: string;
+              required?: boolean;
+              schema: { enum?: string[] };
+            }[];
             security: object[];
             responses: Record<string, unknown>;
           };
         }
       >;
-      components: { schemas: { AuditAction: { enum: string[] } } };
+      components: {
+        schemas: {
+          AuditAction: { enum: string[] };
+          AuditEntity: { properties: { type: { enum: string[] } } };
+        };
+      };
     };
     expect(doc.components.schemas.AuditAction.enum.sort()).toEqual(
       [...actions].sort(),
     );
+    const entityFilter = doc.paths[
+      '/api/v1/staff/audit-log'
+    ]!.get.parameters.find(({ name }) => name === 'entityType');
+    const entityTypes = doc.components.schemas.AuditEntity.properties.type.enum;
+    expect(entityTypes).toContain('deal');
+    expect(entityFilter?.schema.enum).toEqual(entityTypes);
     for (const suffix of ['', '/actors']) {
       const resource = doc.paths['/api/v1/staff/audit-log' + suffix]!;
       expect(Object.keys(resource)).toEqual(['get']);

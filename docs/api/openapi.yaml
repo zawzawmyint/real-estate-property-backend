@@ -6,6 +6,58 @@ info:
 servers:
   - url: http://localhost:4311
 paths:
+  /api/v1/staff/deals:
+    $ref: './deal-commissions.openapi.yaml#/paths/~1api~1v1~1staff~1deals'
+  /api/v1/staff/deals/by-lead/{leadId}:
+    $ref: './deal-commissions.openapi.yaml#/paths/~1api~1v1~1staff~1deals~1by-lead~1{leadId}'
+  /api/v1/staff/deals/{id}:
+    $ref: './deal-commissions.openapi.yaml#/paths/~1api~1v1~1staff~1deals~1{id}'
+  /api/v1/staff/deals/{id}/receipts:
+    $ref: './deal-commissions.openapi.yaml#/paths/~1api~1v1~1staff~1deals~1{id}~1receipts'
+  /api/v1/staff/deals/{id}/payouts:
+    $ref: './deal-commissions.openapi.yaml#/paths/~1api~1v1~1staff~1deals~1{id}~1payouts'
+  /api/v1/staff/deals/{id}/entries/{entryId}/void:
+    $ref: './deal-commissions.openapi.yaml#/paths/~1api~1v1~1staff~1deals~1{id}~1entries~1{entryId}~1void'
+  /api/v1/staff/deals/{id}/void:
+    $ref: './deal-commissions.openapi.yaml#/paths/~1api~1v1~1staff~1deals~1{id}~1void'
+  /api/v1/staff/deals/{id}/replacement:
+    $ref: './deal-commissions.openapi.yaml#/paths/~1api~1v1~1staff~1deals~1{id}~1replacement'
+  /api/v1/public/client-portal:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1public~1client-portal'
+  /api/v1/client/saved-properties:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client~1saved-properties'
+  /api/v1/client/saved-properties/{propertyId}:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client~1saved-properties~1{propertyId}'
+  /api/v1/client/saved-properties/state:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client~1saved-properties~1state'
+  /api/v1/client/viewings:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client~1viewings'
+  /api/v1/client/invitations/accept:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client~1invitations~1accept'
+  /api/v1/staff/leads/{leadId}/client-portal:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1client-portal'
+  /api/v1/staff/leads/{leadId}/client-invitations:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1client-invitations'
+  /api/v1/staff/leads/{leadId}/client-invitations/{invitationId}:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1client-invitations~1{invitationId}'
+  /api/v1/staff/leads/{leadId}/client-link:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1client-link'
+  /api/v1/client-auth/sign-up/email:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client-auth~1sign-up~1email'
+  /api/v1/client-auth/sign-in/email:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client-auth~1sign-in~1email'
+  /api/v1/client-auth/sign-out:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client-auth~1sign-out'
+  /api/v1/client-auth/get-session:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client-auth~1get-session'
+  /api/v1/client-auth/send-verification-email:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client-auth~1send-verification-email'
+  /api/v1/client-auth/verify-email:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client-auth~1verify-email'
+  /api/v1/client-auth/request-password-reset:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client-auth~1request-password-reset'
+  /api/v1/client-auth/reset-password:
+    $ref: './client-portal.openapi.yaml#/paths/~1api~1v1~1client-auth~1reset-password'
   /api/v1/staff/leads/{id}/temperature:
     $ref: './leads.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{id}~1temperature'
   /api/v1/staff/leads/duplicate-check:
@@ -1100,7 +1152,7 @@ paths:
         {
           'operationId': 'deleteProperty',
           'summary': 'Permanently delete an archived property',
-          'description': 'Admin only. Existing nonarchived property returns 409. Missing record returns 404, including retry after deletion. All property responses use Cache-Control: no-store. Unknown/duplicate query keys and malformed numeric strings return 400. Stable sorting uses ID ascending as tie-breaker.',
+          'description': 'Admin only. Existing nonarchived property returns 409. An archived property referenced by deal history returns 409 DEAL_REFERENCE_EXISTS. Missing record returns 404, including retry after deletion. All property responses use Cache-Control: no-store. Unknown/duplicate query keys and malformed numeric strings return 400. Stable sorting uses ID ascending as tie-breaker.',
           'security': [{ 'staffCookie': [] }],
           'parameters':
             [
@@ -2809,6 +2861,8 @@ paths:
                 $ref: '#/components/schemas/LeadApiError'
 components:
   securitySchemes:
+    ClientCookie:
+      $ref: './client-portal.openapi.yaml#/components/securitySchemes/ClientCookie'
     StaffCookie:
       $ref: '#/components/securitySchemes/staffCookie'
     staffSession:

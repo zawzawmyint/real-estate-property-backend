@@ -29,29 +29,36 @@ model PropertyImportReceipt {
 
 // Better Auth 1.7.12 core + Admin plugin schema, reviewed against installed getAuthTables.
 model User {
-  id                String         @id
-  name              String
-  searchName        String         @default("")
-  email             String         @unique
-  emailVerified     Boolean        @default(false)
-  image             String?
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
-  role              String         @default("agent")
-  disabled          Boolean        @default(false)
-  credentialVersion Int            @default(0)
-  banned            Boolean?       @default(false)
-  banReason         String?
-  banExpires        DateTime?
-  sessions          Session[]
-  accounts          Account[]
-  assignedLeads     Lead[]         @relation("LeadAssignee")
-  createdLeads      Lead[]         @relation("LeadCreator")
-  leadNotes         LeadNote[]
-  leadActivities    LeadActivity[]
-  createdTasks      Task[]
-  createdViewings   Viewing[]
-  notifications     Notification[]
+  id                       String                 @id
+  name                     String
+  searchName               String                 @default("")
+  email                    String                 @unique
+  emailVerified            Boolean                @default(false)
+  image                    String?
+  createdAt                DateTime               @default(now())
+  updatedAt                DateTime               @updatedAt
+  role                     String                 @default("agent")
+  disabled                 Boolean                @default(false)
+  credentialVersion        Int                    @default(0)
+  banned                   Boolean?               @default(false)
+  banReason                String?
+  banExpires               DateTime?
+  sessions                 Session[]
+  accounts                 Account[]
+  clientInvitations        ClientLeadInvitation[]
+  assignedLeads            Lead[]                 @relation("LeadAssignee")
+  createdLeads             Lead[]                 @relation("LeadCreator")
+  leadNotes                LeadNote[]
+  leadActivities           LeadActivity[]
+  createdTasks             Task[]
+  createdViewings          Viewing[]
+  notifications            Notification[]
+  commissionDeals          Deal[]                 @relation("DealAgent")
+  createdDeals             Deal[]                 @relation("DealCreator")
+  voidedDeals              Deal[]                 @relation("DealVoider")
+  createdCommissionEntries CommissionEntry[]      @relation("CommissionEntryCreator")
+  voidedCommissionEntries  CommissionEntry[]      @relation("CommissionEntryVoider")
+  dealMutationReceipts     DealMutationReceipt[]
 }
 
 model Session {
@@ -102,9 +109,9 @@ model Verification {
 }
 
 model Property {
-  id              String          @id @default(uuid())
-  demoKey         String?         @unique
-  isDemo          Boolean         @default(false)
+  id              String                @id @default(uuid())
+  demoKey         String?               @unique
+  isDemo          Boolean               @default(false)
   title           String
   purpose         String
   type            String?
@@ -112,22 +119,24 @@ model Property {
   priceFils       BigInt?
   city            String?
   community       String?
-  searchTitle     String          @default("")
-  searchCity      String          @default("")
-  searchCommunity String          @default("")
+  searchTitle     String                @default("")
+  searchCity      String                @default("")
+  searchCommunity String                @default("")
   bedrooms        Int?
   bathrooms       Int?
   areaHundredths  Int?
   ownerName       String?
   ownerPhone      String?
-  publishingState String          @default("draft")
-  availability    String          @default("available")
-  featured        Boolean         @default(false)
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  publishingState String                @default("draft")
+  availability    String                @default("available")
+  featured        Boolean               @default(false)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  savedByClients  ClientSavedProperty[]
   photos          PropertyPhoto[]
   leads           Lead[]
   viewings        Viewing[]
+  deals           Deal[]
 
   @@index([publishingState, availability, createdAt])
   @@index([purpose, type, city])
@@ -174,6 +183,8 @@ model Lead {
   version                   Int                     @default(1)
   createdAt                 DateTime                @default(now())
   updatedAt                 DateTime                @updatedAt
+  clientLink                ClientLeadLink?
+  clientInvitations         ClientLeadInvitation[]
   notes                     LeadNote[]
   activities                LeadActivity[]
   emails                    EmailNotification[]
@@ -181,6 +192,8 @@ model Lead {
   tasks                     Task[]
   viewings                  Viewing[]
   notifications             Notification[]
+  deals                     Deal[]
+  dealSlot                  DealSlot?
 
   @@index([phoneCanonical])
   @@index([temperature, createdAt, id])
@@ -189,6 +202,101 @@ model Lead {
   @@index([source, createdAt])
   @@index([updatedAt, id])
   @@index([propertyId])
+}
+
+model Deal {
+  id                   String                @id @default(uuid())
+  leadId               String
+  leadLabel            String
+  propertyId           String
+  propertyTitle        String
+  agentId              String
+  agentName            String
+  purpose              String
+  dealValueFils        BigInt
+  closedOn             String
+  commissionFils       BigInt
+  agentShareBps        Int
+  agentEntitlementFils BigInt
+  version              Int                   @default(1)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  createdById          String
+  voidedAt             DateTime?
+  voidedById           String?
+  voidReason           String?
+  replacesDealId       String?               @unique
+  replacementReason    String?
+  lead                 Lead                  @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  property             Property              @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  agent                User                  @relation("DealAgent", fields: [agentId], references: [id], onDelete: Restrict)
+  createdBy            User                  @relation("DealCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  voidedBy             User?                 @relation("DealVoider", fields: [voidedById], references: [id], onDelete: Restrict)
+  replacesDeal         Deal?                 @relation("DealReplacement", fields: [replacesDealId], references: [id], onDelete: Restrict)
+  replacedByDeal       Deal?                 @relation("DealReplacement")
+  currentSlot          DealSlot?
+  entries              CommissionEntry[]
+  mutationReceipts     DealMutationReceipt[]
+
+  @@index([leadId])
+  @@index([propertyId])
+  @@index([agentId, voidedAt, closedOn, id])
+  @@index([voidedAt, closedOn, id])
+  @@index([createdById])
+  @@index([voidedById])
+}
+
+model DealSlot {
+  leadId        String @id
+  currentDealId String @unique
+  lead          Lead   @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  currentDeal   Deal   @relation(fields: [currentDealId], references: [id], onDelete: Restrict)
+}
+
+enum CommissionEntryKind {
+  receipt
+  payout
+}
+
+model CommissionEntry {
+  id            String              @id @default(uuid())
+  dealId        String
+  kind          CommissionEntryKind
+  amountFils    BigInt
+  occurredOn    String
+  reference     String?
+  note          String?
+  createdAt     DateTime            @default(now())
+  createdById   String
+  createdByName String
+  voidedAt      DateTime?
+  voidedById    String?
+  voidedByName  String?
+  voidReason    String?
+  deal          Deal                @relation(fields: [dealId], references: [id], onDelete: Restrict)
+  createdBy     User                @relation("CommissionEntryCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  voidedBy      User?               @relation("CommissionEntryVoider", fields: [voidedById], references: [id], onDelete: Restrict)
+
+  @@index([dealId, occurredOn, createdAt, id])
+  @@index([createdById])
+  @@index([voidedById])
+}
+
+model DealMutationReceipt {
+  actorId       String
+  submissionId  String
+  intentHash    String
+  dealId        String
+  version       Int
+  entryId       String?
+  sourceId      String?
+  sourceVersion Int?
+  createdAt     DateTime @default(now())
+  actor         User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  deal          Deal     @relation(fields: [dealId], references: [id], onDelete: Restrict)
+
+  @@id([actorId, submissionId])
+  @@index([dealId])
 }
 
 model LeadNote {
@@ -392,4 +500,110 @@ model RecordAuditCoverage {
   id              Int      @id
   startedAt       DateTime @default(now())
   coverageVersion Int      @default(1)
+}
+
+model ClientUser {
+  id              String                @id
+  name            String
+  email           String                @unique
+  emailVerified   Boolean               @default(false)
+  image           String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  sessions        ClientSession[]
+  accounts        ClientAccount[]
+  savedProperties ClientSavedProperty[]
+  leadLinks       ClientLeadLink[]
+}
+
+model ClientSession {
+  id        String     @id
+  expiresAt DateTime
+  token     String     @unique
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      ClientUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ClientAccount {
+  id                    String     @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+  user                  ClientUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model ClientVerification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model ClientSavedProperty {
+  clientId   String
+  propertyId String
+  savedAt    DateTime   @default(now())
+  client     ClientUser @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  property   Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@id([clientId, propertyId])
+  @@index([clientId, savedAt, propertyId])
+  @@index([propertyId])
+}
+
+model ClientLeadInvitation {
+  id             String          @id @default(uuid())
+  leadId         String
+  recipientEmail String
+  issuerId       String
+  leadVersion    Int
+  tokenDigest    String          @unique
+  status         String
+  createdAt      DateTime        @default(now())
+  expiresAt      DateTime
+  sentAt         DateTime?
+  acceptedAt     DateTime?
+  revokedAt      DateTime?
+  supersededAt   DateTime?
+  lead           Lead            @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  issuer         User            @relation(fields: [issuerId], references: [id], onDelete: Restrict)
+  link           ClientLeadLink?
+
+  @@index([leadId, status, createdAt])
+  @@index([issuerId])
+  @@index([expiresAt])
+}
+
+model ClientLeadLink {
+  leadId               String               @id
+  clientId             String
+  acceptedInvitationId String               @unique
+  linkedAt             DateTime             @default(now())
+  lead                 Lead                 @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  client               ClientUser           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  acceptedInvitation   ClientLeadInvitation @relation(fields: [acceptedInvitationId], references: [id], onDelete: Restrict)
+
+  @@index([clientId])
 }

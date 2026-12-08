@@ -1,0 +1,1501 @@
+openapi: 3.1.0
+info:
+  title: Deal Commissions API
+  version: 0.1.0
+  description: AED deal terms, agency commission receipts, agent payouts, and bookkeeping corrections.
+paths:
+  /api/v1/staff/deals:
+    get:
+      operationId: listDeals
+      summary: List staff deal commissions
+      description: >-
+        Agents receive only their own redacted deals. Summaries cover all matching rows and use
+        decimal strings.
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - active
+              - void
+            default: active
+        - name: collectionStatus
+          in: query
+          schema:
+            type: string
+            enum:
+              - not_received
+              - partially_received
+              - fully_received
+        - name: paymentStatus
+          in: query
+          schema:
+            type: string
+            enum:
+              - awaiting_collection
+              - ready_to_pay
+              - partially_paid
+              - fully_paid
+        - name: closedFrom
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: closedTo
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: agentId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ManagerDealList'
+                  - $ref: '#/components/schemas/AgentDealList'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      security:
+        - StaffCookie: []
+    post:
+      operationId: createDeal
+      summary: Create a deal from a Won lead
+      description: >-
+        Admin or Manager only. Require trusted Origin and JSON. Authorized idempotent replays return
+        the original successful response.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDealInput'
+      responses:
+        '201':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealMutationReceipt'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '415':
+          $ref: '#/components/responses/Error'
+      security:
+        - StaffCookie: []
+  /api/v1/staff/deals/by-lead/{leadId}:
+    get:
+      operationId: getDealByLead
+      summary: Find the latest deal for a lead
+      description: Admin or Manager only. Existing leads may have no deal.
+      parameters:
+        - name: leadId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealByLead'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      security:
+        - StaffCookie: []
+  /api/v1/staff/deals/{id}:
+    get:
+      operationId: getDeal
+      summary: Read a staff deal commission
+      description: Agents receive only their own redacted detail.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ManagerDealDetail'
+                  - $ref: '#/components/schemas/AgentDealDetail'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+      security:
+        - StaffCookie: []
+    patch:
+      operationId: updateDealTerms
+      summary: Update terms before the first financial entry
+      description: >-
+        Admin or Manager only. Require trusted Origin and JSON. Authorized idempotent replays return
+        the original successful response.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDealTermsInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealMutationReceipt'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '415':
+          $ref: '#/components/responses/Error'
+      security:
+        - StaffCookie: []
+  /api/v1/staff/deals/{id}/receipts:
+    post:
+      operationId: recordDealReceipt
+      summary: Record an agency commission receipt
+      description: >-
+        Admin or Manager only. Require trusted Origin and JSON. Authorized idempotent replays return
+        the original successful response.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordCommissionEntryInput'
+      responses:
+        '201':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealMutationReceipt'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '415':
+          $ref: '#/components/responses/Error'
+      security:
+        - StaffCookie: []
+  /api/v1/staff/deals/{id}/payouts:
+    post:
+      operationId: recordDealPayout
+      summary: Record an agent payout after full collection
+      description: >-
+        Admin or Manager only. Require trusted Origin and JSON. Authorized idempotent replays return
+        the original successful response.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordCommissionEntryInput'
+      responses:
+        '201':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealMutationReceipt'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '415':
+          $ref: '#/components/responses/Error'
+      security:
+        - StaffCookie: []
+  /api/v1/staff/deals/{id}/entries/{entryId}/void:
+    post:
+      operationId: voidDealEntry
+      summary: Void an incorrect financial entry
+      description: >-
+        Admin or Manager only. Require trusted Origin and JSON. Authorized idempotent replays return
+        the original successful response.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoidCommissionInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealMutationReceipt'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '415':
+          $ref: '#/components/responses/Error'
+      security:
+        - StaffCookie: []
+  /api/v1/staff/deals/{id}/void:
+    post:
+      operationId: voidDeal
+      summary: Void a deal with zero active balances
+      description: >-
+        Admin or Manager only. Require trusted Origin and JSON. Authorized idempotent replays return
+        the original successful response.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoidCommissionInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealMutationReceipt'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '415':
+          $ref: '#/components/responses/Error'
+      security:
+        - StaffCookie: []
+  /api/v1/staff/deals/{id}/replacement:
+    post:
+      operationId: replaceDeal
+      summary: Replace the latest void deal
+      description: >-
+        Admin or Manager only. Require trusted Origin and JSON. Authorized idempotent replays return
+        the original successful response.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplaceDealInput'
+      responses:
+        '201':
+          description: Successful response
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DealReplacementReceipt'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '415':
+          $ref: '#/components/responses/Error'
+      security:
+        - StaffCookie: []
+components:
+  securitySchemes:
+    StaffCookie:
+      type: apiKey
+      in: cookie
+      name: agency.session
+  responses:
+    Error:
+      description: Safe request error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    ManagerDealListItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - version
+        - status
+        - property
+        - purpose
+        - currency
+        - closedOn
+        - agentEntitlementFils
+        - paidFils
+        - agentOutstandingFils
+        - eligiblePayoutFils
+        - collectionStatus
+        - paymentStatus
+        - leadId
+        - leadLabel
+        - agent
+        - dealValueFils
+        - agentShareBps
+        - commissionFils
+        - collectedFils
+        - collectionOutstandingFils
+        - agencyRetainedFils
+        - voidedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        status:
+          type: string
+          enum:
+            - active
+            - void
+        property:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - title
+          properties:
+            id:
+              type: string
+              format: uuid
+            title:
+              type: string
+        purpose:
+          type: string
+          enum:
+            - sale
+            - rent
+        currency:
+          type: string
+          enum:
+            - AED
+        closedOn:
+          type: string
+          format: date
+        agentEntitlementFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        paidFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        agentOutstandingFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        eligiblePayoutFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        collectionStatus:
+          type: string
+          enum:
+            - not_received
+            - partially_received
+            - fully_received
+        paymentStatus:
+          type: string
+          enum:
+            - awaiting_collection
+            - ready_to_pay
+            - partially_paid
+            - fully_paid
+        leadId:
+          type: string
+          format: uuid
+        leadLabel:
+          type: string
+        agent:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        dealValueFils:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000
+        agentShareBps:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        commissionFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        collectedFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        collectionOutstandingFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        agencyRetainedFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        voidedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+    AgentDealListItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - version
+        - status
+        - property
+        - purpose
+        - currency
+        - closedOn
+        - agentEntitlementFils
+        - paidFils
+        - agentOutstandingFils
+        - eligiblePayoutFils
+        - collectionStatus
+        - paymentStatus
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        status:
+          type: string
+          enum:
+            - active
+            - void
+        property:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - title
+          properties:
+            id:
+              type: string
+              format: uuid
+            title:
+              type: string
+        purpose:
+          type: string
+          enum:
+            - sale
+            - rent
+        currency:
+          type: string
+          enum:
+            - AED
+        closedOn:
+          type: string
+          format: date
+        agentEntitlementFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        paidFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        agentOutstandingFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        eligiblePayoutFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        collectionStatus:
+          type: string
+          enum:
+            - not_received
+            - partially_received
+            - fully_received
+        paymentStatus:
+          type: string
+          enum:
+            - awaiting_collection
+            - ready_to_pay
+            - partially_paid
+            - fully_paid
+    ManagerDealDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - version
+        - status
+        - property
+        - purpose
+        - currency
+        - closedOn
+        - agentEntitlementFils
+        - paidFils
+        - agentOutstandingFils
+        - eligiblePayoutFils
+        - collectionStatus
+        - paymentStatus
+        - leadId
+        - leadLabel
+        - agent
+        - dealValueFils
+        - agentShareBps
+        - commissionFils
+        - collectedFils
+        - collectionOutstandingFils
+        - agencyRetainedFils
+        - voidedAt
+        - currentLeadStage
+        - voidReason
+        - replacesDealId
+        - replacedByDealId
+        - replacementReason
+        - createdAt
+        - updatedAt
+        - entries
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        status:
+          type: string
+          enum:
+            - active
+            - void
+        property:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - title
+          properties:
+            id:
+              type: string
+              format: uuid
+            title:
+              type: string
+        purpose:
+          type: string
+          enum:
+            - sale
+            - rent
+        currency:
+          type: string
+          enum:
+            - AED
+        closedOn:
+          type: string
+          format: date
+        agentEntitlementFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        paidFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        agentOutstandingFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        eligiblePayoutFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        collectionStatus:
+          type: string
+          enum:
+            - not_received
+            - partially_received
+            - fully_received
+        paymentStatus:
+          type: string
+          enum:
+            - awaiting_collection
+            - ready_to_pay
+            - partially_paid
+            - fully_paid
+        leadId:
+          type: string
+          format: uuid
+        leadLabel:
+          type: string
+        agent:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        dealValueFils:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000
+        agentShareBps:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        commissionFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        collectedFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        collectionOutstandingFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        agencyRetainedFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        voidedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        currentLeadStage:
+          type: string
+          enum:
+            - new
+            - contacted
+            - viewing_scheduled
+            - offer
+            - won
+            - lost
+        voidReason:
+          anyOf:
+            - type: string
+            - type: 'null'
+        replacesDealId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        replacedByDealId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        replacementReason:
+          anyOf:
+            - type: string
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManagerCommissionEntry'
+    AgentDealDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - version
+        - status
+        - property
+        - purpose
+        - currency
+        - closedOn
+        - agentEntitlementFils
+        - paidFils
+        - agentOutstandingFils
+        - eligiblePayoutFils
+        - collectionStatus
+        - paymentStatus
+        - payouts
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        status:
+          type: string
+          enum:
+            - active
+            - void
+        property:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - title
+          properties:
+            id:
+              type: string
+              format: uuid
+            title:
+              type: string
+        purpose:
+          type: string
+          enum:
+            - sale
+            - rent
+        currency:
+          type: string
+          enum:
+            - AED
+        closedOn:
+          type: string
+          format: date
+        agentEntitlementFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        paidFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        agentOutstandingFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        eligiblePayoutFils:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000
+        collectionStatus:
+          type: string
+          enum:
+            - not_received
+            - partially_received
+            - fully_received
+        paymentStatus:
+          type: string
+          enum:
+            - awaiting_collection
+            - ready_to_pay
+            - partially_paid
+            - fully_paid
+        payouts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentCommissionPayout'
+    ManagerCommissionEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - amountFils
+        - occurredOn
+        - voidedAt
+        - kind
+        - reference
+        - note
+        - createdAt
+        - createdBy
+        - voidedBy
+        - voidReason
+      properties:
+        id:
+          type: string
+          format: uuid
+        amountFils:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000
+        occurredOn:
+          type: string
+          format: date
+        voidedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        kind:
+          type: string
+          enum:
+            - receipt
+            - payout
+        reference:
+          anyOf:
+            - type: string
+            - type: 'null'
+        note:
+          anyOf:
+            - type: string
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        voidedBy:
+          anyOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - name
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+            - type: 'null'
+        voidReason:
+          anyOf:
+            - type: string
+            - type: 'null'
+    AgentCommissionPayout:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - amountFils
+        - occurredOn
+        - voidedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        amountFils:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000
+        occurredOn:
+          type: string
+          format: date
+        voidedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+    ManagerDealSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - commissionFils
+        - collectedFils
+        - collectionOutstandingFils
+        - agencyRetainedFils
+        - agentEntitlementFils
+        - paidFils
+        - agentOutstandingFils
+        - eligiblePayoutFils
+      properties:
+        commissionFils:
+          type: string
+          pattern: ^[0-9]+$
+        collectedFils:
+          type: string
+          pattern: ^[0-9]+$
+        collectionOutstandingFils:
+          type: string
+          pattern: ^[0-9]+$
+        agencyRetainedFils:
+          type: string
+          pattern: ^[0-9]+$
+        agentEntitlementFils:
+          type: string
+          pattern: ^[0-9]+$
+        paidFils:
+          type: string
+          pattern: ^[0-9]+$
+        agentOutstandingFils:
+          type: string
+          pattern: ^[0-9]+$
+        eligiblePayoutFils:
+          type: string
+          pattern: ^[0-9]+$
+    AgentDealSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - agentEntitlementFils
+        - paidFils
+        - agentOutstandingFils
+        - eligiblePayoutFils
+      properties:
+        agentEntitlementFils:
+          type: string
+          pattern: ^[0-9]+$
+        paidFils:
+          type: string
+          pattern: ^[0-9]+$
+        agentOutstandingFils:
+          type: string
+          pattern: ^[0-9]+$
+        eligiblePayoutFils:
+          type: string
+          pattern: ^[0-9]+$
+    ManagerDealList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - total
+        - page
+        - pageSize
+        - summary
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManagerDealListItem'
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        summary:
+          $ref: '#/components/schemas/ManagerDealSummary'
+    AgentDealList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - total
+        - page
+        - pageSize
+        - summary
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentDealListItem'
+        total:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        summary:
+          $ref: '#/components/schemas/AgentDealSummary'
+    DealByLead:
+      type: object
+      additionalProperties: false
+      required:
+        - deal
+      properties:
+        deal:
+          anyOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - id
+                - status
+                - version
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                status:
+                  type: string
+                  enum:
+                    - active
+                    - void
+                version:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+            - type: 'null'
+    DealMutationReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - dealId
+        - version
+      properties:
+        dealId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        entryId:
+          type: string
+          format: uuid
+    DealReplacementReceipt:
+      type: object
+      additionalProperties: false
+      required:
+        - dealId
+        - version
+        - replacesDealId
+        - sourceVersion
+      properties:
+        dealId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        replacesDealId:
+          type: string
+          format: uuid
+        sourceVersion:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+    CreateDealInput:
+      type: object
+      additionalProperties: false
+      required:
+        - submissionId
+        - leadId
+        - expectedLeadVersion
+        - propertyId
+        - agentId
+        - purpose
+        - dealValueFils
+        - closedOn
+        - commissionFils
+        - agentShareBps
+      properties:
+        submissionId:
+          type: string
+          format: uuid
+        leadId:
+          type: string
+          format: uuid
+        expectedLeadVersion:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        propertyId:
+          type: string
+          format: uuid
+        agentId:
+          type: string
+        purpose:
+          type: string
+          enum:
+            - sale
+            - rent
+        dealValueFils:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000
+        closedOn:
+          type: string
+          format: date
+        commissionFils:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000
+        agentShareBps:
+          type: integer
+          minimum: 1
+          maximum: 10000
+    UpdateDealTermsInput:
+      type: object
+      additionalProperties: false
+      required:
+        - submissionId
+        - expectedVersion
+        - propertyId
+        - agentId
+        - purpose
+        - dealValueFils
+        - closedOn
+        - commissionFils
+        - agentShareBps
+      properties:
+        submissionId:
+          type: string
+          format: uuid
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        propertyId:
+          type: string
+          format: uuid
+        agentId:
+          type: string
+        purpose:
+          type: string
+          enum:
+            - sale
+            - rent
+        dealValueFils:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000
+        closedOn:
+          type: string
+          format: date
+        commissionFils:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000
+        agentShareBps:
+          type: integer
+          minimum: 1
+          maximum: 10000
+    RecordCommissionEntryInput:
+      type: object
+      additionalProperties: false
+      required:
+        - submissionId
+        - expectedVersion
+        - amountFils
+        - occurredOn
+      properties:
+        submissionId:
+          type: string
+          format: uuid
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        amountFils:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000
+        occurredOn:
+          type: string
+          format: date
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 120
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+    VoidCommissionInput:
+      type: object
+      additionalProperties: false
+      required:
+        - submissionId
+        - expectedVersion
+        - reason
+      properties:
+        submissionId:
+          type: string
+          format: uuid
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    ReplaceDealInput:
+      type: object
+      additionalProperties: false
+      required:
+        - submissionId
+        - expectedVersion
+        - expectedLeadVersion
+        - reason
+        - propertyId
+        - agentId
+        - purpose
+        - dealValueFils
+        - closedOn
+        - commissionFils
+        - agentShareBps
+      properties:
+        submissionId:
+          type: string
+          format: uuid
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        expectedLeadVersion:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        propertyId:
+          type: string
+          format: uuid
+        agentId:
+          type: string
+        purpose:
+          type: string
+          enum:
+            - sale
+            - rent
+        dealValueFils:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000
+        closedOn:
+          type: string
+          format: date
+        commissionFils:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000
+        agentShareBps:
+          type: integer
+          minimum: 1
+          maximum: 10000
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+            - code
+            - message
+            - requestId
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string

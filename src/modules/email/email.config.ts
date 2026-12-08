@@ -124,36 +124,14 @@ export function readWorkerConfig(input: Record<string, unknown>): WorkerConfig {
   if (!/^[a-zA-Z0-9_-]{1,80}$/.test(prefix)) throw invalid();
   const database = required(input, 'DATABASE_URL');
   if (!database.startsWith('file:') || database.length <= 5) throw invalid();
-  const port = positive(input, 'SMTP_PORT', undefined, 65535);
-  const secureValue = required(input, 'SMTP_SECURE');
-  if (!['true', 'false'].includes(secureValue)) throw invalid();
-  const secure = secureValue === 'true';
-  const production = input.NODE_ENV === 'production';
   if (
-    production &&
+    input.NODE_ENV === 'production' &&
     (redis.protocol !== 'rediss:' ||
       !redis.password ||
-      !payload.origin.startsWith('https:') ||
-      ![465, 587].includes(port) ||
-      secure !== (port === 465))
+      !payload.origin.startsWith('https:'))
   )
     throw invalid();
-  const username =
-    typeof input.SMTP_USERNAME === 'string' ? input.SMTP_USERNAME : undefined;
-  const password =
-    typeof input.SMTP_PASSWORD === 'string' ? input.SMTP_PASSWORD : undefined;
-  if (Boolean(username) !== Boolean(password) || (production && !username))
-    throw invalid();
-  const from = z.email().max(254).safeParse(input.SMTP_FROM);
-  if (!from.success) throw invalid();
-  const smtp: SmtpConfig = {
-    host: required(input, 'SMTP_HOST'),
-    port,
-    secure,
-    from: from.data,
-    replyTo: payload.replyTo,
-    ...(username && password ? { username, password } : {}),
-  };
+  const smtp = readSmtpConfig(input);
   return {
     ...payload,
     databaseUrl: `file:${resolve(database.slice(5))}`,
@@ -169,5 +147,31 @@ export function readWorkerConfig(input: Record<string, unknown>): WorkerConfig {
       86_400_000,
     ),
     healthPort: positive(input, 'EMAIL_WORKER_HEALTH_PORT', 4312, 65535),
+  };
+}
+
+export function readSmtpConfig(input: Record<string, unknown>): SmtpConfig {
+  const port = positive(input, 'SMTP_PORT', undefined, 65535);
+  const secureValue = required(input, 'SMTP_SECURE');
+  if (!['true', 'false'].includes(secureValue)) throw invalid();
+  const secure = secureValue === 'true';
+  const production = input.NODE_ENV === 'production';
+  if (production && (![465, 587].includes(port) || secure !== (port === 465)))
+    throw invalid();
+  const username =
+    typeof input.SMTP_USERNAME === 'string' ? input.SMTP_USERNAME : undefined;
+  const password =
+    typeof input.SMTP_PASSWORD === 'string' ? input.SMTP_PASSWORD : undefined;
+  if (Boolean(username) !== Boolean(password) || (production && !username))
+    throw invalid();
+  const from = z.email().max(254).safeParse(input.SMTP_FROM);
+  if (!from.success) throw invalid();
+  return {
+    host: required(input, 'SMTP_HOST'),
+    port,
+    secure,
+    from: from.data,
+    replyTo: z.email().max(254).parse(required(input, 'SMTP_REPLY_TO')),
+    ...(username && password ? { username, password } : {}),
   };
 }

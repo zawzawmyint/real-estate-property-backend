@@ -140,10 +140,13 @@ it('rejects oversized native auth bodies before parsing for declared and chunked
 
         req.on('error', reject);
 
-        for (let start = 0; start < body.length; start += 4096)
+        // Stop writing once the server has enough bytes to reject the stream.
+        // Queuing the remaining MiB with Connection: close races the 413 with
+        // Windows discarding unread TCP data and resetting the client socket.
+        const limit = 100 * 1024;
+        for (let start = 0; start < limit; start += 4096)
           req.write(body.slice(start, start + 4096));
-
-        req.end();
+        req.end(body.slice(limit, limit + 1));
       });
 
       expect(chunked.status).toBe(413);

@@ -38,11 +38,7 @@ paths:
             'in': 'query',
             'name': 'entityType',
             'required': false,
-            'schema':
-              {
-                'type': 'string',
-                'enum': ['property', 'lead', 'viewing', 'task', 'import'],
-              },
+            'schema': { '$ref': '#/components/schemas/AuditEntityType' },
           }
         - {
             'in': 'query',
@@ -212,13 +208,20 @@ components:
             'task.updated',
             'task.completed',
             'task.cancelled',
+            'deal.created',
+            'deal.terms_updated',
+            'deal.receipt_recorded',
+            'deal.payout_recorded',
+            'deal.entry_voided',
+            'deal.voided',
+            'deal.replaced',
             'import.completed',
           ],
       }
     AuditEntityType:
       {
         'type': 'string',
-        'enum': ['property', 'lead', 'viewing', 'task', 'import'],
+        'enum': ['property', 'lead', 'viewing', 'task', 'deal', 'import'],
       }
     AuditActorKind: { 'type': 'string', 'enum': ['staff', 'website', 'system'] }
     AuditValue:
@@ -303,11 +306,7 @@ components:
         'required': ['type', 'id', 'label', 'available'],
         'properties':
           {
-            'type':
-              {
-                'type': 'string',
-                'enum': ['property', 'lead', 'viewing', 'task', 'import'],
-              },
+            'type': { '$ref': '#/components/schemas/AuditEntityType' },
             'id': { 'type': 'string', 'format': 'uuid' },
             'label': { 'type': 'string' },
             'available': { 'type': 'boolean' },
