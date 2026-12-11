@@ -61,6 +61,12 @@ Use plain decimal values for price and area, and use the spreadsheet application
 
 For rollback, disable the import UI/routes but retain created business records and receipts; do not remove either as an automatic rollback. The exact endpoints, limits, error responses and retry contract are in the [property import contract](../specs/property-import/contract.md).
 
+## Arabic property-content migration
+
+Migration `202612080001_property_arabic_content` additively adds nullable `titleAr` and `descriptionAr` fields plus derived `searchTitleAr` to `Property`. Existing `title` and `description` remain English. The normal migration workflow uses `bun run db:generate`, `bun run db:migrate`, then `bun run db:check`; before activating a normal or production database, stop writes and take a restorable, consistent database/media backup.
+
+Property CSV v1 remains English-only: its templates, headers, import, export, digests and version are unchanged, so it neither imports nor exports Arabic title/description content. Maintain Arabic content through the authorized property form/API. `bun run db:migrate` backfills the derived Arabic search value without changing a property's business `updatedAt` timestamp; `bun run db:check` verifies its consistency. A failed migration or rollback must retain the additive schema and entered translations until a separately authorized recovery decision; do not remove the new columns as routine rollback.
+
 ## Lead CSV import use
 
 After applying the lead receipt and phone-canonical migration with `bun run db:migrate`, an Admin or Manager can open **Leads → Import CSV**, download the header-only template, select one UTF-8 CSV (up to 1 MiB and 500 data rows), preview it, and explicitly commit New/unassigned/unlinked leads. Use the six-column template `name,phone,email,purpose,budget_aed,source`: name, purpose, source and at least one valid phone or email are required; sources are `call` or `walk_in`. A supplied phone must be a valid UAE number beginning with `0` or explicit international `+`/`00` number; phone fields should be imported as spreadsheet text to preserve leading zeroes. Every row must be valid; confirmation is all-or-nothing and creates one actor-attributed creation activity per lead. It does not update or deduplicate existing leads, assign agents, link properties, create notifications, or accept website as an import source.

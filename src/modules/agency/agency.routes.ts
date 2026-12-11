@@ -9,7 +9,8 @@ import { createAgencyController } from './agency.controller.js';
 import { createAgencyRepository } from './agency.repository.js';
 import { createAgencyService } from './agency.service.js';
 
-const noQuery: RequestHandler = (req, _res, next) => {
+const noQuery: RequestHandler = (req, res, next) => {
+  res.vary('Accept-Language');
   if (new URL(req.originalUrl, 'http://local').searchParams.size)
     throw new AppError(
       400,
@@ -22,6 +23,7 @@ const noQuery: RequestHandler = (req, _res, next) => {
 const invalidAgentEncoding: ErrorRequestHandler = (error, _req, res, next) => {
   if (error instanceof URIError) {
     res.setHeader('Cache-Control', 'no-store');
+    res.vary('Accept-Language');
     next(new AppError(404, 'NOT_FOUND', 'Agent not found'));
     return;
   }

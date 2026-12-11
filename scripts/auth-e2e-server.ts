@@ -70,6 +70,7 @@ for (const project of ['desktop', 'mobile'])
 
 // Data-tool suites keep real sign-in quotas independent of property workflows.
 for (const namespace of [
+  'arabic-english-support',
   'activity-log',
   'client-portal',
   'deal-commissions',

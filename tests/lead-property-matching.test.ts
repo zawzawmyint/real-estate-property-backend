@@ -19,6 +19,8 @@ async function seedRentInventory() {
       city: 'Dubai',
       community: 'Cafe\u0301 %_ Marina',
       description: 'Rental listing details',
+      titleAr: 'استوديو للإيجار',
+      descriptionAr: 'وصف العقار',
       ownerName: 'Private owner',
       ownerPhone: '+971 555555555',
     }),
@@ -98,6 +100,7 @@ it('filters available published rentals before pagination and returns the public
   );
   expect(first.body.items[0]).toMatchObject({
     purpose: 'rent',
+    titleAr: 'استوديو للإيجار',
     bedrooms: 0,
     priceFils: 12_000_000,
     coverPhoto: { width: 640, height: 480 },
@@ -106,6 +109,7 @@ it('filters available published rentals before pagination and returns the public
     'ownerName',
     'ownerPhone',
     'description',
+    'descriptionAr',
     'availability',
   ])
     expect(first.body.items[0]).not.toHaveProperty(field);

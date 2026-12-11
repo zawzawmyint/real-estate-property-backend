@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, expect, it } from 'vitest';
+import { toData } from '../src/modules/properties/properties.schema.js';
 import { portalFixture } from './client-portal-fixture.js';
 
 const f = await portalFixture();
@@ -81,6 +82,10 @@ it('saves independently, matches the public DTO and redacts or removes unavailab
     b = await f.client(),
     p = await f.property();
   const path = collection + '/' + p.id;
+  await f.database.property.update({
+    where: { id: p.id },
+    data: toData({ titleAr: 'منزل للبيع', descriptionAr: 'وصف العقار' }),
+  });
   for (let i = 0; i < 2; i++)
     expect((await f.call('put', path, a.cookies)).body).toEqual({
       propertyId: p.id,
@@ -89,6 +94,8 @@ it('saves independently, matches the public DTO and redacts or removes unavailab
   expect((await f.call('delete', path, b.cookies)).status).toBe(204);
   expect((await f.call('get', collection, b.cookies)).body.total).toBe(0);
   const result = await f.call('get', collection, a.cookies);
+  expect(result.body.items[0].property.titleAr).toBe('منزل للبيع');
+  expect(result.body.items[0].property).not.toHaveProperty('descriptionAr');
   await f.call('post', '/api/v1/client-auth/sign-out', a.cookies).send({});
   expect((await f.call('get', collection, a.cookies)).status).toBe(401);
   a.cookies = await f.login(a.email);

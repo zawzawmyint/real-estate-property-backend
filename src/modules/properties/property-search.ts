@@ -4,12 +4,16 @@ import { normalizeSearchText } from '../../shared/search/normalize-search-text.j
 
 export function propertySearchFields(input: {
   title?: string | undefined;
+  titleAr?: string | null | undefined;
   city?: string | null | undefined;
   community?: string | null | undefined;
 }) {
   return {
     ...(input.title !== undefined
       ? { searchTitle: normalizeSearchText(input.title) }
+      : {}),
+    ...(input.titleAr !== undefined
+      ? { searchTitleAr: normalizeSearchText(input.titleAr) }
       : {}),
     ...(input.city !== undefined
       ? { searchCity: normalizeSearchText(input.city) }
@@ -33,9 +37,11 @@ async function* searchRows(
       select: {
         id: true,
         title: true,
+        titleAr: true,
         city: true,
         community: true,
         searchTitle: true,
+        searchTitleAr: true,
         searchCity: true,
         searchCommunity: true,
       },
@@ -52,6 +58,7 @@ export async function verifyPropertySearch(database: PrismaClient) {
     const fields = propertySearchFields(row);
     if (
       row.searchTitle !== fields.searchTitle ||
+      row.searchTitleAr !== fields.searchTitleAr ||
       row.searchCity !== fields.searchCity ||
       row.searchCommunity !== fields.searchCommunity
     )
@@ -69,12 +76,13 @@ export async function backfillPropertySearch(database: PrismaClient) {
         const fields = propertySearchFields(row);
         if (
           row.searchTitle !== fields.searchTitle ||
+          row.searchTitleAr !== fields.searchTitleAr ||
           row.searchCity !== fields.searchCity ||
           row.searchCommunity !== fields.searchCommunity
         ) {
           // Raw UPDATE preserves the property's business updatedAt timestamp.
           await tx.$executeRaw`UPDATE Property SET searchTitle = ${fields.searchTitle!},
-            searchCity = ${fields.searchCity!}, searchCommunity = ${fields.searchCommunity!}
+            searchTitleAr = ${fields.searchTitleAr!}, searchCity = ${fields.searchCity!}, searchCommunity = ${fields.searchCommunity!}
             WHERE id = ${row.id}`;
         }
       }

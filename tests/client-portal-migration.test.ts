@@ -38,13 +38,8 @@ it('adds empty client tables to a populated database without claiming leads or c
         role: 'agent',
       },
     });
-    await database.property.create({
-      data: {
-        id: 'retained-property',
-        title: 'Existing home',
-        purpose: 'sale',
-      },
-    });
+    await database.$executeRaw`INSERT INTO Property (id, title, purpose, updatedAt)
+      VALUES ('retained-property', 'Existing home', 'sale', CURRENT_TIMESTAMP)`;
     await database.lead.create({
       data: {
         id: 'retained-lead',
@@ -74,14 +69,30 @@ it('adds empty client tables to a populated database without claiming leads or c
     });
     const before = {
       staff: await database.user.findMany(),
-      properties: await database.property.findMany(),
+      properties: await database.property.findMany({
+        select: {
+          id: true,
+          title: true,
+          purpose: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      }),
       leads: await database.lead.findMany(),
       viewings: await database.viewing.findMany(),
     };
     for (const migration of migrations.slice(target)) await apply(migration);
     expect({
       staff: await database.user.findMany(),
-      properties: await database.property.findMany(),
+      properties: await database.property.findMany({
+        select: {
+          id: true,
+          title: true,
+          purpose: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      }),
       leads: await database.lead.findMany(),
       viewings: await database.viewing.findMany(),
     }).toEqual(before);

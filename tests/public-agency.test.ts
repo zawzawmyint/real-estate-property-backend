@@ -52,7 +52,11 @@ it('publishes a safe demo catalog without actionable invented contacts', async (
     '/api/v1/public/agency',
   );
   expect(agencyResponse.status).toBe(200);
-  expect(agencyResponse.body).toEqual({ ...agency, name: 'Avenor Properties' });
+  expect(agencyResponse.body).toEqual({
+    ...agency,
+    name: 'Avenor Properties',
+    resolvedLanguages: { address: null, officeHours: null },
+  });
   const directory = await request(fixture.app).get('/api/v1/public/agents');
   expect(directory.status).toBe(200);
   expect(
@@ -69,6 +73,7 @@ it('publishes a safe demo catalog without actionable invented contacts', async (
         'languages',
         'portrait',
         'isDemo',
+        'resolvedLanguages',
       ].sort(),
     );
     expect(item.isDemo).toBe(true);
@@ -94,6 +99,7 @@ it('detaches summary and detail languages from the catalog', () => {
     languages: ['Arabic', 'English'],
     portrait: profile.portrait,
     isDemo: true,
+    resolvedLanguages: { title: 'en', specialties: 'en' },
   });
   expect(detail).toEqual({
     ...summary,
@@ -101,6 +107,11 @@ it('detaches summary and detail languages from the catalog', () => {
     biography: ['Fictional biography.'],
     publicPhone: null,
     publicEmail: null,
+    resolvedLanguages: {
+      ...summary.resolvedLanguages,
+      introduction: 'en',
+      biography: 'en',
+    },
   });
   expect(summary.languages).not.toBe(source.languages);
   expect(detail.languages).not.toBe(source.languages);
@@ -172,6 +183,7 @@ it('filters unpublished profiles, sorts by name then slug, and supports an empty
       'languages',
       'publicPhone',
       'publicEmail',
+      'resolvedLanguages',
     ].sort(),
   );
   for (const slug of ['draft-agent', 'unknown', 'UPPER', 'bad--slug']) {
@@ -223,6 +235,19 @@ it('fails closed for invalid catalog bounds, contacts, publication flags and ass
     { agency, agents: [profile, profile] },
     { agency, agents: [{ ...profile, published: 'yes' }] },
     { agency, agents: [{ ...profile, biography: [] }] },
+    { agency, agents: [{ ...profile, translations: { ar: { title: ' ' } } }] },
+    {
+      agency,
+      agents: [
+        { ...profile, translations: { ar: { biography: [' ', 'محتوى'] } } },
+      ],
+    },
+    {
+      agency,
+      agents: [
+        { ...profile, translations: { ar: { publicPhone: 'PRIVATE' } } },
+      ],
+    },
     { agency, agents: [{ ...profile, languages: Array(9).fill('English') }] },
     { agency, agents: [{ ...profile, languages: ['L'.repeat(81)] }] },
     { agency, agents: [{ ...profile, languages: ['   '] }] },
@@ -260,4 +285,99 @@ it('fails closed for invalid catalog bounds, contacts, publication flags and ass
     }
     expect((await request(application).get('/api/v1/health')).status).toBe(200);
   }
+});
+
+it('selects a whole translated field or reports the actual fallback language', async () => {
+  const catalog = {
+    agency: {
+      ...agency,
+      address: 'Dubai address',
+      officeHours: [{ days: 'Monday', hours: 'Morning' }],
+      translations: {
+        ar: {
+          address: null,
+          officeHours: [{ days: 'الثلاثاء', hours: 'مساءً' }],
+        },
+      },
+    },
+    agents: [
+      {
+        ...profile,
+        translations: {
+          ar: {
+            title: ' مستشار عقاري ',
+            specialties: [],
+            introduction: null,
+            biography: [],
+          },
+        },
+      },
+      {
+        ...profile,
+        slug: 'unpublished',
+        translations: { ar: { title: 'خاص' } },
+        published: false,
+      },
+    ],
+  };
+  const application = app(catalog);
+  const get = (path: string, language = 'ar') =>
+    request(application)
+      .get('/api/v1/public/' + path)
+      .set('Accept-Language', language);
+
+  expect((await get('agency')).body).toMatchObject({
+    address: 'Dubai address',
+    officeHours: [{ days: 'الثلاثاء', hours: 'مساءً' }],
+    resolvedLanguages: { address: 'en', officeHours: 'ar' },
+  });
+  const directory = await get('agents', 'ar;q=0.8, en;q=0.8');
+  expect(directory.body.total).toBe(1);
+  expect(directory.body.items[0]).toMatchObject({
+    title: 'مستشار عقاري',
+    specialties: ['Homes'],
+    resolvedLanguages: { title: 'ar', specialties: 'en' },
+  });
+  const detail = await get('agents/sample-agent');
+  expect(detail.body.biography).toEqual(profile.biography);
+  expect(detail.body.resolvedLanguages).toEqual({
+    title: 'ar',
+    specialties: 'en',
+    introduction: 'en',
+    biography: 'en',
+  });
+  expect(detail.body).not.toHaveProperty('translations');
+  expect((await get('agents/unpublished')).status).toBe(404);
+  expect(
+    (await get('agents', 'ar;q=0, fr;q=1')).headers['content-language'],
+  ).toBe('en');
+  expect(
+    (await get('agents', ['ar', ...Array(16).fill('fr')].join(','))).headers[
+      'content-language'
+    ],
+  ).toBe('en');
+  expect(
+    (await get('agents', 'ar, ' + ' '.repeat(520) + 'en')).headers[
+      'content-language'
+    ],
+  ).toBe('en');
+
+  const empty = await request(
+    app({
+      agency,
+      agents: [
+        {
+          ...profile,
+          specialties: [],
+          translations: { ar: { specialties: null } },
+        },
+      ],
+    }),
+  )
+    .get('/api/v1/public/agents')
+    .set('Accept-Language', 'ar');
+  expect(empty.body.items[0].resolvedLanguages).toEqual({
+    title: 'en',
+    specialties: null,
+  });
 });
