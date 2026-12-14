@@ -1,6 +1,7 @@
 import type { EmailNotification } from '../../generated/prisma/client.js';
 import type { Transaction } from '../../infrastructure/database/transaction.js';
 import { taskReminderWindowMs } from '../tasks/tasks.rules.js';
+import { documentSuppressionReason } from './email.documents.js';
 import type { EmailGroups } from './email.config.js';
 import { day, emailViewingChanged, type EmailPayload } from './email.types.js';
 
@@ -16,6 +17,12 @@ export async function suppressionReason(
 ) {
   // Legacy v1 is an immutable acknowledgement of the accepted enquiry and drains even with production switched off.
   if (row.kind === 'WEBSITE_ENQUIRY_RECEIVED') return null;
+  if (row.kind === 'CLIENT_DOCUMENT_UPDATE') {
+    if (!groups?.documentsEnabled) return 'EMAIL_GROUP_DISABLED';
+    if (!row.leadId || !row.expiresAt || !('action' in payload))
+      return 'EMAIL_CONTEXT_CHANGED';
+    return documentSuppressionReason(tx, row.leadId, payload);
+  }
   const isCustomer = row.kind.startsWith('CUSTOMER_VIEWING_');
   if (isCustomer ? !groups?.customerViewingEnabled : !groups?.staffEnabled)
     return 'EMAIL_GROUP_DISABLED';

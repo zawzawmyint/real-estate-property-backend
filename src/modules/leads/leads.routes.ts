@@ -46,6 +46,7 @@ export function mountLeads(
         emailConfig?.staffEnabled
           ? createLeadStaffEmailProducer(emailConfig)
           : undefined,
+        env.DOCUMENTS_ENABLED ? emailConfig : null,
       ),
       listPropertyMatches,
     ),

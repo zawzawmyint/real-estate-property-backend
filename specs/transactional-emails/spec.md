@@ -116,3 +116,7 @@ Extend the verified enquiry acknowledgement delivery into a small shared transac
 - Retain the current SQLite same-host/shared-file API/worker constraint and all existing encryption/SMTP activation gates. Redis does not remove that constraint.
 - Product defaults are one 24-hour customer reminder, no short-notice reminder and group-level switches rather than individual preferences.
 - The existing acknowledgement spec remains authoritative for P2-01; its shared-delivery compatibility is reconciled below without broadening its business scope.
+
+## P3-02 integration requirements
+
+Require DOCUMENTS_ENABLED and EMAIL_DOCUMENT_NOTIFICATIONS_ENABLED for document mail. Recheck the verified client, link generation, active lead and event state before sending or replay. Use only the authenticated portal path and fixed English copy. No file data, reasons, messages or bearer URLs. See [private document uploads](../private-document-uploads/spec.md) for validation and rollout status.

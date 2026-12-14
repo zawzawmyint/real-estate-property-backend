@@ -32,7 +32,10 @@ paths:
             'name': 'actorKind',
             'required': false,
             'schema':
-              { 'type': 'string', 'enum': ['staff', 'website', 'system'] },
+              {
+                'type': 'string',
+                'enum': ['staff', 'website', 'system', 'client'],
+              },
           }
         - {
             'in': 'query',
@@ -215,15 +218,32 @@ components:
             'deal.entry_voided',
             'deal.voided',
             'deal.replaced',
+            'document.created',
+            'document.replaced',
+            'document.requested',
+            'document.submitted',
+            'document.resubmitted',
+            'document.verified',
+            'document.rejected',
+            'document.shared',
+            'document.revoked',
+            'document.cancelled',
+            'document.reminded',
+            'document.reassigned',
+            'document.preview',
+            'document.download',
+            'document.completed',
             'import.completed',
           ],
       }
     AuditEntityType:
       {
         'type': 'string',
-        'enum': ['property', 'lead', 'viewing', 'task', 'deal', 'import'],
+        'enum':
+          ['property', 'lead', 'viewing', 'task', 'deal', 'import', 'document'],
       }
-    AuditActorKind: { 'type': 'string', 'enum': ['staff', 'website', 'system'] }
+    AuditActorKind:
+      { 'type': 'string', 'enum': ['staff', 'website', 'system', 'client'] }
     AuditValue:
       {
         'anyOf':
@@ -276,7 +296,10 @@ components:
         'properties':
           {
             'kind':
-              { 'type': 'string', 'enum': ['staff', 'website', 'system'] },
+              {
+                'type': 'string',
+                'enum': ['staff', 'website', 'system', 'client'],
+              },
             'id': { 'anyOf': [{ 'type': 'string' }, { 'type': 'null' }] },
             'name': { 'anyOf': [{ 'type': 'string' }, { 'type': 'null' }] },
             'role':

@@ -1,5 +1,9 @@
 # Feature specifications
 
+## Private document uploads — enabled locally, production pending
+
+- [P3-02 specification](private-document-uploads/spec.md), [backend-owned contract](private-document-uploads/contract.md) and [implementation plan](../docs/superpowers/plans/2026-12-14-private-document-uploads.md): default-off client/agent flows, private storage, audit/inbox events and email intents are implemented. Frontend full checks passed 576 tests and build; backend full Vitest passed 464 tests in 107 files, with final focused regression checks also passing. The development database was migrated and the desktop and mobile workflows passed with real scanning. Production storage, controlled-recipient email validation and rollout remain pending.
+
 ## Arabic and English support — in progress
 
 - [P3-05 specification](arabic-english-support/spec.md), [backend-owned contract](arabic-english-support/contract.md) and [implementation plan](../docs/superpowers/plans/2026-12-08-arabic-english-support.md): implemented backend support for manually maintained Arabic property titles/descriptions, Arabic staff title search, and English/Arabic public editorial selection with resolved-language metadata. Backend checks, the preview-copy migration rehearsal, frontend API parity, lint, formatting, type checking, production build and 555 unit tests passed. Scoped browser and active-runtime evidence is recorded in the feature specification; the broader run was aborted for fixture/runtime limits and is not claimed as clean.

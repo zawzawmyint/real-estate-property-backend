@@ -308,6 +308,7 @@ export function createEmailRepository(
         },
       );
       const disabledKinds = [
+        ...(!groups?.documentsEnabled ? ['CLIENT_DOCUMENT_UPDATE'] : []),
         ...(!groups?.staffEnabled
           ? [
               'LEAD_ASSIGNED',

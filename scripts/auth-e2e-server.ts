@@ -26,6 +26,7 @@ const portalMail =
     ? await clientPortalBrowserMail()
     : undefined;
 const fixture = await authFixture({
+  documents: process.env.STAFF_E2E_DOCUMENTS === '1',
   publicChat,
   email: process.env.STAFF_E2E_EMAIL === '1',
   transactionalEmails,

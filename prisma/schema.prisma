@@ -7,6 +7,117 @@ datasource db {
   provider = "sqlite"
 }
 
+model DocumentDecision {
+  id        String          @id @default(uuid())
+  requestId String
+  request   DocumentRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  versionId String
+  version   DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  actorId   String
+  status    String
+  reason    String?
+  createdAt DateTime        @default(now())
+
+  @@index([requestId, createdAt])
+}
+
+model Document {
+  withdrawnAt DateTime?
+  archivedAt  DateTime?
+  id          String            @id @default(uuid())
+  clientId    String?
+  client      ClientUser?       @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  leadId      String?
+  lead        Lead?             @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  dealId      String?
+  deal        Deal?             @relation(fields: [dealId], references: [id], onDelete: Restrict)
+  type        String
+  label       String?
+  revision    Int               @default(1)
+  createdAt   DateTime          @default(now())
+  versions    DocumentVersion[]
+
+  @@index([clientId, createdAt, id])
+  @@index([leadId, createdAt, id])
+}
+
+model DocumentVersion {
+  id           String                @id @default(uuid())
+  documentId   String
+  document     Document              @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  revision     Int
+  uploaderRole String
+  uploaderId   String
+  createdAt    DateTime              @default(now())
+  files        DocumentFile[]
+  grants       DocumentAccessGrant[]
+  submissions  DocumentRequest[]
+  decisions    DocumentDecision[]
+
+  @@unique([documentId, revision])
+}
+
+model DocumentFile {
+  id        String          @id @default(uuid())
+  versionId String
+  version   DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  ordinal   Int
+  key       String          @unique
+  mediaType String
+  bytes     Int
+
+  @@unique([versionId, ordinal])
+}
+
+model DocumentRequest {
+  id              String                @id @default(uuid())
+  leadId          String
+  lead            Lead                  @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  linkRevision    String
+  type            String
+  label           String?
+  message         String?
+  dueDate         String?
+  revision        Int                   @default(1)
+  status          String                @default("awaiting_upload")
+  rejectionReason String?
+  submissionId    String?
+  submission      DocumentVersion?      @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  remindedAt      DateTime?
+  createdAt       DateTime              @default(now())
+  reviewedAt      DateTime?
+  grants          DocumentAccessGrant[]
+  decisions       DocumentDecision[]
+
+  @@index([leadId, linkRevision, status])
+  @@index([linkRevision, createdAt, id])
+}
+
+model DocumentAccessGrant {
+  id           String           @id @default(uuid())
+  versionId    String
+  version      DocumentVersion  @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  requestId    String?
+  request      DocumentRequest? @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  leadId       String
+  lead         Lead             @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  linkRevision String
+  actorId      String
+  createdAt    DateTime         @default(now())
+  revokedAt    DateTime?
+  revision     Int              @default(1)
+
+  @@index([leadId, linkRevision, revokedAt])
+  @@index([versionId, revokedAt])
+}
+
+model DocumentReceipt {
+  id        String   @id
+  digest    String
+  resultIds String
+  createdAt DateTime @default(now())
+}
+
 model LeadImportReceipt {
   id            String   @id
   actorId       String
@@ -197,6 +308,9 @@ model Lead {
   notifications             Notification[]
   deals                     Deal[]
   dealSlot                  DealSlot?
+  documents                 Document[]
+  documentRequests          DocumentRequest[]
+  documentGrants            DocumentAccessGrant[]
 
   @@index([phoneCanonical])
   @@index([temperature, createdAt, id])
@@ -219,6 +333,7 @@ model Deal {
   dealValueFils        BigInt
   closedOn             String
   commissionFils       BigInt
+  documents            Document[]
   agentShareBps        Int
   agentEntitlementFils BigInt
   version              Int                   @default(1)
@@ -411,6 +526,9 @@ enum NotificationType {
   viewing_cancelled
   task_due_soon
   website_inquiry_received
+  document_submitted
+  document_replaced
+  documents_completed
 }
 
 model Notification {
@@ -517,6 +635,7 @@ model ClientUser {
   accounts        ClientAccount[]
   savedProperties ClientSavedProperty[]
   leadLinks       ClientLeadLink[]
+  documents       Document[]
 }
 
 model ClientSession {

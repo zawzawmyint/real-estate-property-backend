@@ -17,6 +17,13 @@ try {
 
   // Verify every delivered table is accessible without disclosing record data.
   await Promise.all([
+    db.document.count(),
+    db.documentVersion.count(),
+    db.documentFile.count(),
+    db.documentRequest.count(),
+    db.documentAccessGrant.count(),
+    db.documentReceipt.count(),
+    db.documentDecision.count(),
     db.user.count(),
     db.account.count(),
     db.session.count(),

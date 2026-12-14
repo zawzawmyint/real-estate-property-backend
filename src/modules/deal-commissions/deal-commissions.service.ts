@@ -1,3 +1,4 @@
+import { endDocumentAccess } from '../documents/lifecycle.js';
 import { createHash } from 'node:crypto';
 import {
   serializedTransaction,
@@ -443,6 +444,7 @@ export function createDealService(
             input.reason,
             now,
           );
+          await endDocumentAccess(tx, deal.leadId, actor.id, dealId);
           await recordDealAudit(tx, { actor, dealId, action: 'deal.voided' });
           return { dealId, version };
         },

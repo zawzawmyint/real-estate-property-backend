@@ -1,3 +1,4 @@
+import { endDocumentAccess } from '../documents/lifecycle.js';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   serializedTransaction,
@@ -202,6 +203,7 @@ export function createInvitationService(
         await repo.lockLead(tx, leadId);
         await staffLead(tx, identity, leadId, true);
         await repo.revoke(tx, leadId);
+        await endDocumentAccess(tx, leadId, identity.id);
         await repo.unlink(tx, leadId);
       });
     },

@@ -1,3 +1,4 @@
+import { mountDocuments } from './modules/documents/documents.routes.js';
 import { mountClientAuth } from './modules/client-auth/client-auth.routes.js';
 import type { ClientPortalRuntime } from './modules/client-auth/client-auth.runtime.js';
 import { mountClientPortal } from './modules/client-portal/client-portal.routes.js';
@@ -52,6 +53,7 @@ export function createApp(
   fetchPublicChat?: typeof fetch,
   notificationOptions?: NotificationOptions,
   portalRuntime?: ClientPortalRuntime,
+  testScan?: (path: string) => Promise<boolean>,
 ) {
   const app = express();
   const logger = createLogger(env.LOG_LEVEL);
@@ -96,7 +98,26 @@ export function createApp(
       .set('Cache-Control', 'no-store')
       .json({ enabled: env.CLIENT_PORTAL_ENABLED && Boolean(portalRuntime) });
   });
+  app.get('/api/v1/public/documents', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({
+      enabled: !!(
+        env.DOCUMENTS_ENABLED &&
+        env.CLIENT_PORTAL_ENABLED &&
+        portalRuntime
+      ),
+    });
+  });
   if (env.CLIENT_PORTAL_ENABLED && portalRuntime) {
+    if (env.DOCUMENTS_ENABLED)
+      mountDocuments(
+        app,
+        auth,
+        env,
+        database,
+        portalRuntime,
+        notifications,
+        testScan,
+      );
     mountClientAuth(app, env, portalRuntime);
     mountClientPortal(
       app,

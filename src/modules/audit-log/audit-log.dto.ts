@@ -9,7 +9,7 @@ export function auditLogDto(result: Awaited<ReturnType<typeof listEvents>>) {
       occurredAt: row.occurredAt.toISOString(),
       actor: {
         kind: row.actorKind,
-        id: row.actorId,
+        id: row.actorKind === 'client' ? null : row.actorId,
         name: row.actorName,
         role: row.actorRole,
       },

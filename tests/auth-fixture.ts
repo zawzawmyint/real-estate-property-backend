@@ -19,6 +19,7 @@ export const testSecret = 'test-only-secret-for-authentication-integration';
 
 export async function authFixture(
   options: {
+    documents?: boolean;
     publicChat?: boolean;
     email?: boolean;
     transactionalEmails?: boolean;
@@ -38,6 +39,8 @@ export async function authFixture(
     : undefined;
   const env = parseEnv({
     NODE_ENV: 'test',
+    DOCUMENTS_ENABLED: options.documents ? 'true' : 'false',
+    DOCUMENTS_STORAGE_ROOT: join(directory, 'documents'),
     INQUIRY_RELAY_SECRET: process.env.INQUIRY_RELAY_SECRET,
     LOG_LEVEL: 'silent',
     ...(options.clientPortal
@@ -140,6 +143,7 @@ export async function authFixture(
       ? { transport: notificationRuntime.transport }
       : undefined,
     portalRuntime,
+    options.documents ? async () => true : undefined,
   );
 
   return {

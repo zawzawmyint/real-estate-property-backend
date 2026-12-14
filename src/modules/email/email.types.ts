@@ -74,7 +74,26 @@ const staffViewingSchema = z
   .refine(validStaffLink);
 const customerViewingSchema = z.strictObject({ ...common, ...viewing });
 
+const documentSchema = z.strictObject({
+  ...common,
+  action: z.enum([
+    'requested',
+    'reminded',
+    'rejected',
+    'shared',
+    'reassigned',
+    'completed',
+  ]),
+  linkRevision: z.uuid(),
+  clientId: z.string().min(1),
+  targetId: z.uuid(),
+  requestIds: z.array(z.uuid()).max(10),
+  assignee: z.string().nullable(),
+  state: z.string(),
+});
+
 const payloadSchemas = {
+  CLIENT_DOCUMENT_UPDATE: documentSchema,
   WEBSITE_ENQUIRY_RECEIVED: enquirySchema,
   LEAD_ASSIGNED: staffSchema,
   STAFF_WEBSITE_ENQUIRY_RECEIVED: staffSchema,

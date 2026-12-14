@@ -260,10 +260,12 @@ The chatbot can reuse public listing filters. P2-03 separately tracks matching p
 
 #### Extras
 
+**P3-02 — Enabled locally; production activation pending (2026-12-14)** — The [private-document-uploads specification](specs/private-document-uploads/spec.md) and [implementation plan](docs/superpowers/plans/2026-12-14-private-document-uploads.md) cover client-approved reuse of personal files per enquiry, private transaction documents, review and access withdrawal. Frontend `bun run check` passed 576 tests and build; backend full Vitest passed 464 tests in 107 files, and the final reassignment regression, lint, build and type check passed. The normal development database was backed up with media and an empty private store, migrated and checked. A restricted private directory outside the workspace is enabled with portable ClamAV 1.5.5 signatures and qpdf 12.4.3. Desktop and mobile real-scanner flows passed two-sided uploads, staff sharing, rejection and replacement, reuse across two enquiries, independent withdrawal and cancellation, English/Arabic views and desktop 200% zoom. Signed-out document routes returned `401` with `no-store`. P3-02 remains unchecked pending transactional-email activation, production storage/backup approval and deployment.
+
 **Proposed spec slugs, in checklist order:** `client-portal`, `private-document-uploads`, `deal-commissions`, `record-audit-log`, `arabic-english-localization`.
 
 - [x] **P3-01** [Client portal: saved properties and read-only viewing appointments](specs/client-portal/spec.md)
-- [ ] **P3-02** Document uploads (contracts, IDs)
+- [ ] **P3-02** [Private document uploads (contracts, IDs)](specs/private-document-uploads/spec.md)
 - [x] **P3-03** [Commission tracking per deal](specs/deal-commissions/spec.md)
 - [x] **P3-04** [Activity log of who changed what](specs/record-audit-log/spec.md)
 - [ ] **P3-05** [Arabic and English support](specs/arabic-english-support/spec.md)

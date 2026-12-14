@@ -128,6 +128,9 @@ components:
         - viewing_cancelled
         - task_due_soon
         - website_inquiry_received
+        - document_submitted
+        - document_replaced
+        - documents_completed
     NotificationItem:
       type: object
       additionalProperties: false

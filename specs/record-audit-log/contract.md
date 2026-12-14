@@ -11,8 +11,8 @@ Use existing structured AppError responses: 401 UNAUTHENTICATED for absent/inval
 ## GET /api/v1/staff/audit-log
 
 - Required `from`, `to`: ISO 8601 instants with explicit Z/offset, from < to, maximum interval 93 * 24 hours, from inclusive/to exclusive. No implicit server date defaults.
-- Optional `actorId`: nonempty staff identifier, max 128 characters; not assumed UUID because auth owns its identifier format. Mutually exclusive with `actorKind` (`staff`, `website`, `system`). Missing means all sources.
-- Optional `entityType`: `property`, `lead`, `viewing`, `task`, `deal`, `import`; `entityId`: UUID, requires entityType. Entity type alone is allowed. Match retained audit identifiers independently of current target existence: deleted targets still return their matching historical events with entity.available=false. An identifier with no recorded events yields zero matching items, not a resource existence error.
+- Optional `actorId`: nonempty staff identifier, max 128 characters; not assumed UUID because auth owns its identifier format. Mutually exclusive with `actorKind` (`staff`, `website`, `system`, `client`). Missing means all sources.
+- Optional `entityType`: `property`, `lead`, `viewing`, `task`, `deal`, `import`, `document`; `entityId`: UUID, requires entityType. Entity type alone is allowed. Match retained audit identifiers independently of current target existence: deleted targets still return their matching historical events with entity.available=false. An identifier with no recorded events yields zero matching items, not a resource existence error.
 - Optional `action`: one of the exact events in spec.md. Reject action/entityType mismatches. Optional `importId`: UUID, combines with other predicates using AND.
 - Optional `page`: integer >=1, default 1; `pageSize`: integer 1–100, default 20. Reject duplicate/unknown query keys, fractional values and unsafe-integer page offsets.
 - Sort `occurredAt DESC, id DESC`. Page/count read in one transaction. Above-last page returns empty items with the correct total. Concurrent commits can shift pages between requests; Refresh returns current results, and no frozen cross-request snapshot is promised.
@@ -62,17 +62,19 @@ Response shape:
 }
 ```
 
-- `actor`: kind plus nullable id/name/role. Staff snapshots have all staff fields; Website/System have null id/name/role and display by kind. Historical deleted staff retains stored snapshots.
+- `actor`: kind plus nullable id/name/role. Staff snapshots have all staff fields; Website/System/Client have null id/name/role and display by kind. Historical deleted staff retains stored snapshots.
 - `entity.available`: current existence for business records, batch-resolved by type without N+1 lookups. False after deletion; always false for import summaries, which have no detail page. The UI constructs allowlisted local links, never trusts stored URLs. Labels are event-time snapshots under spec.md's safe-label policy.
 - `changes`: array of `{field, redacted:false, before, after}` or `{field, redacted:true}`. Values are null, boolean, number, string or string arrays; timestamps ISO UTC, money integer fils strings, photo ordering arrays of UUIDs. Redacted variants omit before/after entirely. Never return a stored raw payload. Deal changes contain only allowlisted UUIDs for entries and replacements where applicable. Empty changes are allowed for deal events and import summaries.
 - `import`: null or `{id: <import UUID>, kind: "lead" | "property", createdCount: number | null}`. Summary contains count; per-record events contain null count. The UI can filter by this id; no new import-detail endpoint is implied.
 - `coverage` always returned, including empty results. It describes activation for this declared coverage version; the UI also states excluded paths. A pre-coverage filter is valid and returns no invented events.
 
+Document events use the lead UUID for entity.id and an opaque transaction reference for entity.label. The target link opens the lead when available. The activity log excludes private library events before counting or paging and never returns a client identifier. Client activity cannot be queried by staff actor ID. Document actions have no field changes. Supported actions are `document.created`, `document.replaced`, `document.requested`, `document.submitted`, `document.resubmitted`, `document.verified`, `document.rejected`, `document.shared`, `document.revoked`, `document.cancelled`, `document.reminded`, `document.reassigned`, `document.preview`, `document.download`, `document.completed`.
+
 ## GET /api/v1/staff/audit-log/actors
 
 - `q`: optional trimmed literal name substring, max 100 characters; escape SQL wildcard characters. `page` default 1; `pageSize` default 20, max 100, same integer/unknown/duplicate-key validation as the list.
 - Return `{items:[{id,name,role}], page,pageSize,total}` for distinct historical staff actorIds in audit rows. Select latest event snapshot per identity using occurredAt/id descending; order choices by name then id ascending. Role is the latest recorded role, not proof of current access. Retain disabled/deleted identities. Name search applies to this selected latest snapshot; full history still shows each event's original name/role.
-- Website/System choices are static UI source options and do not appear here. No staff emails, session IDs, current account state or directory users without audit history.
+- Website/System/Client choices are static UI source options and do not appear here. No staff emails, session IDs, current account state or directory users without audit history.
 
 ## Ownership and compatibility
 

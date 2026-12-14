@@ -91,6 +91,21 @@ const fieldsByAction = {
   'deal.entry_voided': ['entryId'],
   'deal.voided': [],
   'deal.replaced': ['replacementDealId'],
+  'document.created': [],
+  'document.replaced': [],
+  'document.requested': [],
+  'document.submitted': [],
+  'document.resubmitted': [],
+  'document.verified': [],
+  'document.rejected': [],
+  'document.shared': [],
+  'document.revoked': [],
+  'document.cancelled': [],
+  'document.reminded': [],
+  'document.reassigned': [],
+  'document.preview': [],
+  'document.download': [],
+  'document.completed': [],
   'import.completed': [],
 };
 export type AuditAction = keyof typeof fieldsByAction;
@@ -103,7 +118,7 @@ export type RecordChange = {
   entityType: 'property' | 'lead' | 'viewing' | 'task' | 'deal';
   entityId: string;
   label?: string;
-  action: Exclude<AuditAction, 'import.completed'>;
+  action: Exclude<AuditAction, 'import.completed' | `document.${string}`>;
   before?: object;
   after?: object;
   import?: ImportGroup;

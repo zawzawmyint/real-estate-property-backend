@@ -12,6 +12,11 @@ import type { ExportQuery } from './leads.schema.js';
 import { createHash } from 'node:crypto';
 import { AppError } from '../../shared/errors/app-error.js';
 import { requireCurrentStaff } from '../auth/staff-actor.js';
+import {
+  transferDocuments,
+  endDocumentAccess,
+} from '../documents/lifecycle.js';
+import type { ProducerConfig } from '../email/email.config.js';
 import { recordAuditChange } from '../audit-log/audit-log.events.js';
 import {
   serializedTransaction,
@@ -58,6 +63,7 @@ export function createLeadService(
   notifications = createNotificationService(database),
   recordEmail?: EnquiryEmailProducer,
   recordStaffEmail?: LeadStaffEmailProducer,
+  documentEmail: ProducerConfig | null = null,
 ) {
   const repository = createLeadRepository(database);
 
@@ -759,6 +765,7 @@ export function createLeadService(
           },
           tx,
         );
+        await transferDocuments(tx, id, actor.id, recipientIds, documentEmail);
         await suppressReassignedEmails(
           tx,
           id,
@@ -807,6 +814,8 @@ export function createLeadService(
         version(before, input.expectedVersion);
         if (input.stage === before.stage) return dto(before, actor, tx);
         const lead = await update(before, actor, { stage: input.stage }, tx);
+        if (['won', 'lost'].includes(input.stage))
+          await endDocumentAccess(tx, id, actor.id);
         await recordAuditChange(tx, {
           actor,
           entityType: 'lead',
