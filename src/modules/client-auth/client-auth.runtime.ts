@@ -178,7 +178,7 @@ export function createClientPortalRuntime(
           'Verify your email first',
         );
       const { id, email, name } = session.user;
-      res.locals.client = { id, email, name };
+      res.locals.client = { id, email, name, sessionId: session.session.id };
       next();
     };
   }

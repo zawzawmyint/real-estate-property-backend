@@ -5,13 +5,13 @@ import { expect, vi } from 'vitest';
 import { leadFixture } from './lead-fixture.js';
 import type { EmailSender } from '../src/modules/email/email.sender.js';
 
-export async function portalFixture() {
+export async function portalFixture(documents = false) {
   const sender: EmailSender = {
     send: vi.fn(async () => ({})),
     close() {},
     activeCount: () => 0,
   };
-  const f = await leadFixture({ clientPortal: { sender } });
+  const f = await leadFixture({ documents, clientPortal: { sender } });
   const path = '/api/v1/client';
   const password = 'Verified-test-password-123!';
 

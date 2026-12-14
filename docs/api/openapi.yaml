@@ -6,6 +6,48 @@ info:
 servers:
   - url: http://localhost:4311
 paths:
+  /api/v1/public/documents:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1public~1documents'
+  /api/v1/client/documents/library:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1client~1documents~1library'
+  /api/v1/client/documents/requests:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1client~1documents~1requests'
+  /api/v1/client/documents/shared:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1client~1documents~1shared'
+  /api/v1/staff/leads/{leadId}/documents/requests:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1documents~1requests'
+  /api/v1/staff/leads/{leadId}/documents/records:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1documents~1records'
+  /api/v1/client/documents/library/{documentId}/files/{fileId}:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1client~1documents~1library~1{documentId}~1files~1{fileId}'
+  /api/v1/client/documents/requests/{requestId}/files/{fileId}:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1client~1documents~1requests~1{requestId}~1files~1{fileId}'
+  /api/v1/client/documents/shared/{shareId}/files/{fileId}:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1client~1documents~1shared~1{shareId}~1files~1{fileId}'
+  /api/v1/staff/leads/{leadId}/documents/requests/{requestId}/files/{fileId}:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1documents~1requests~1{requestId}~1files~1{fileId}'
+  /api/v1/staff/leads/{leadId}/documents/records/{documentId}/files/{fileId}:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1documents~1records~1{documentId}~1files~1{fileId}'
+  /api/v1/client/documents/library/{documentId}/versions:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1client~1documents~1library~1{documentId}~1versions'
+  /api/v1/client/documents/requests/{requestId}/submit:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1client~1documents~1requests~1{requestId}~1submit'
+  /api/v1/client/documents/grants/{grantId}:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1client~1documents~1grants~1{grantId}'
+  /api/v1/staff/leads/{leadId}/documents/requests/{requestId}/submission:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1documents~1requests~1{requestId}~1submission'
+  /api/v1/staff/leads/{leadId}/documents/requests/{requestId}/review:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1documents~1requests~1{requestId}~1review'
+  /api/v1/staff/leads/{leadId}/documents/requests/{requestId}/cancel:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1documents~1requests~1{requestId}~1cancel'
+  /api/v1/staff/leads/{leadId}/documents/requests/{requestId}/remind:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1documents~1requests~1{requestId}~1remind'
+  /api/v1/staff/leads/{leadId}/documents/records/{documentId}/versions:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1documents~1records~1{documentId}~1versions'
+  /api/v1/staff/leads/{leadId}/documents/records/{documentId}/shares:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1documents~1records~1{documentId}~1shares'
+  /api/v1/staff/leads/{leadId}/documents/shares/{shareId}:
+    $ref: './private-document-uploads.openapi.yaml#/paths/~1api~1v1~1staff~1leads~1{leadId}~1documents~1shares~1{shareId}'
   /api/v1/staff/deals:
     $ref: './deal-commissions.openapi.yaml#/paths/~1api~1v1~1staff~1deals'
   /api/v1/staff/deals/by-lead/{leadId}:

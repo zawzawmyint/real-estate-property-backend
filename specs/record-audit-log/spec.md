@@ -95,3 +95,7 @@ Status: Verified after the 2026-11-26 development-skill conformance review. The 
 - [x] Changed code has readable logical grouping; meaningful regression checks and required quality checks pass.
 
 The original local delivery evidence remains historical; fresh maintenance verification is recorded above.
+
+## P3-02 integration requirements
+
+Allow managers and admins to filter document actions by lead UUID and actor realm. Client actor IDs and private library events must remain absent from results and staff lookups, including counts. No file details or free text appear. See [private document uploads](../private-document-uploads/spec.md) for validation and rollout status.

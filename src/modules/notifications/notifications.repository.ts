@@ -6,6 +6,12 @@ import type {
 import type { Transaction } from '../../infrastructure/database/transaction.js';
 import type { Actor } from '../leads/leads.repository.js';
 
+export const documentNotificationTypes = [
+  'document_submitted',
+  'document_replaced',
+  'documents_completed',
+] as const;
+
 export type NotificationInput = {
   recipientId: string;
   type: NotificationType;
@@ -37,17 +43,25 @@ const itemSelect = {
 
 function visibleTo(actor: Actor): Prisma.NotificationWhereInput {
   const assigned: Prisma.NotificationWhereInput = {
-    type: { not: 'website_inquiry_received' },
+    type: { notIn: ['website_inquiry_received', ...documentNotificationTypes] },
     lead: { assignedAgentId: actor.id },
   };
   const where = { recipientId: actor.id, retiredAt: null };
 
-  if (actor.role === 'agent') return { ...where, ...assigned };
+  const documents: Prisma.NotificationWhereInput = {
+    type: { in: [...documentNotificationTypes] },
+    lead: {
+      assignedAgentId: actor.role === 'agent' ? actor.id : null,
+      stage: { notIn: ['lost', 'won'] },
+    },
+  };
+  if (actor.role === 'agent') return { ...where, OR: [assigned, documents] };
 
   return {
     ...where,
     OR: [
       assigned,
+      documents,
       { type: 'website_inquiry_received', lead: { assignedAgentId: null } },
     ],
   };
@@ -55,8 +69,9 @@ function visibleTo(actor: Actor): Prisma.NotificationWhereInput {
 
 export const notificationRepository = {
   async create(input: NotificationInput, tx: Transaction) {
-    const roles =
-      input.type === 'website_inquiry_received'
+    const roles = input.type.startsWith('document')
+      ? ['agent', 'manager', 'admin']
+      : input.type === 'website_inquiry_received'
         ? ['admin', 'manager']
         : ['agent'];
     const recipient = await tx.user.findFirst({

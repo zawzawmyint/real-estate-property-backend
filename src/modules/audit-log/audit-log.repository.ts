@@ -4,6 +4,7 @@ import type { ListQuery, ActorQuery } from './audit-log.schema.js';
 
 export async function listEvents(tx: Transaction, q: ListQuery) {
   const where: Prisma.RecordAuditEventWhereInput = {
+    AND: [{ entityType: { not: 'private_library' } }],
     occurredAt: { gte: q.from, lt: q.to },
   };
   for (const key of [
@@ -15,6 +16,8 @@ export async function listEvents(tx: Transaction, q: ListQuery) {
     'importId',
   ] as const)
     if (q[key] !== undefined) where[key] = q[key];
+
+  if (q.actorId) where.actorKind = 'staff';
 
   const total = await tx.recordAuditEvent.count({ where });
   const skip = (q.page - 1) * q.pageSize;
@@ -46,7 +49,14 @@ export async function listEvents(tx: Transaction, q: ListQuery) {
         });
 
   const available = new Set<string>();
-  for (const type of ['property', 'lead', 'viewing', 'task', 'deal'] as const) {
+  for (const type of [
+    'property',
+    'lead',
+    'viewing',
+    'task',
+    'deal',
+    'document',
+  ] as const) {
     const ids = rows
       .filter((row) => row.entityType === type)
       .map((row) => row.entityId);
@@ -55,7 +65,7 @@ export async function listEvents(tx: Transaction, q: ListQuery) {
     const found =
       type === 'property'
         ? await tx.property.findMany(query)
-        : type === 'lead'
+        : type === 'lead' || type === 'document'
           ? await tx.lead.findMany(query)
           : type === 'viewing'
             ? await tx.viewing.findMany(query)

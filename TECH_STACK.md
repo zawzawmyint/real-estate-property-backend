@@ -2,7 +2,7 @@
 
 This document records the installed foundation and the tools discussed for later features. **Planned does not mean installed or implemented.** No deferred dependency should be installed until its feature needs it.
 
-Last reconciled: **2026-11-30**. Feature scope and progress live in the [master roadmap](ROADMAP.md); this document tracks technical choices and their adoption status.
+Last reconciled: **2026-12-14**. Feature scope and progress live in the [master roadmap](ROADMAP.md); this document tracks technical choices and their adoption status.
 
 ## Architecture and runtime
 
@@ -88,6 +88,7 @@ The following lists every direct backend package declared in package.json (compa
 | `better-auth`                    | 1.7.12         | Native staff authentication server, Prisma adapter integration and sessions      |
 | `better-call`                    | 1.4.4          | Node/Web Request adapter used to bound native auth request bodies                |
 | `sharp`                          | 0.35.5         | Decode, validate and normalise public property-photo uploads to WebP             |
+| `busboy`                         | 1.6.0          | Streaming multipart parsing for default-off private document uploads             |
 | `csv-stringify`                  | 6.9.0          | Bounded CRM lead/property CSV serialization; backend-only export dependency      |
 | `csv-parse`                      | 7.0.3          | Bounded property/lead-import CSV syntax/header parsing; backend-only dependency  |
 | `libphonenumber-js`              | 1.13.16        | Full-metadata backend-only UAE/international canonical phone matching for P2-05  |
@@ -100,21 +101,22 @@ The following lists every direct backend package declared in package.json (compa
 
 `@redocly/openapi-core` is a direct backend development dependency for semantic validation of resolved OpenAPI authentication requirements. It is not a backend runtime dependency or a direct frontend dependency; the frontend already uses it transitively through `openapi-typescript`.
 
-| Package                 | Pinned version | Purpose                                                       |
-| ----------------------- | -------------- | ------------------------------------------------------------- |
-| `prisma`                | 7.10.1         | Client generation and committed SQLite auth migration tooling |
-| `typescript`            | 5.9.3          | Strict static type checking and server compilation            |
-| `tsx`                   | 4.23.15        | Run TypeScript during Node development and database checks    |
-| `vitest`                | 5.0.5          | Backend boundary and filesystem tests                         |
-| `@redocly/openapi-core` | 1.34.21        | Dev-only resolved OpenAPI authentication contract validation  |
-| `supertest`             | 7.3.1          | Exercise the real Express application in HTTP tests           |
-| `eslint`                | 9.39.5         | Linting                                                       |
-| `@eslint/js`            | 9.39.5         | ESLint base rules                                             |
-| `typescript-eslint`     | 8.72.0         | TypeScript-aware lint configuration                           |
-| `prettier`              | 3.9.10         | Source and documentation formatting                           |
-| `@types/express`        | 5.0.6          | Express TypeScript definitions                                |
-| `@types/node`           | 24.19.2        | Node.js TypeScript definitions                                |
-| `@types/supertest`      | 7.2.1          | Supertest TypeScript definitions                              |
+| Package                 | Pinned version | Purpose                                                           |
+| ----------------------- | -------------- | ----------------------------------------------------------------- |
+| `prisma`                | 7.10.1         | Client generation and committed SQLite auth migration tooling     |
+| `typescript`            | 5.9.3          | Strict static type checking and server compilation                |
+| `tsx`                   | 4.23.15        | Run TypeScript during Node development and database checks        |
+| `vitest`                | 5.0.5          | Backend boundary and filesystem tests                             |
+| `@redocly/openapi-core` | 1.34.21        | Dev-only resolved OpenAPI authentication contract validation      |
+| `supertest`             | 7.3.1          | Exercise the real Express application in HTTP tests               |
+| `eslint`                | 9.39.5         | Linting                                                           |
+| `@eslint/js`            | 9.39.5         | ESLint base rules                                                 |
+| `typescript-eslint`     | 8.72.0         | TypeScript-aware lint configuration                               |
+| `prettier`              | 3.9.10         | Source and documentation formatting                               |
+| `@types/express`        | 5.0.6          | Express TypeScript definitions                                    |
+| `@types/busboy`         | 1.5.4          | TypeScript declarations for the private-document multipart parser |
+| `@types/node`           | 24.19.2        | Node.js TypeScript definitions                                    |
+| `@types/supertest`      | 7.2.1          | Supertest TypeScript definitions                                  |
 
 ## Public chatbot runtime
 
@@ -148,7 +150,7 @@ The locally verified [client portal](specs/client-portal/spec.md) reuses the ins
 | S3 storage                     | Discussed future image-storage option; local disk is active   | An S3 adapter implementing the storage contract, provider/credentials/delivery configuration, any needed SDK and copying existing assets. No S3 SDK, bucket or credentials are configured.                     |
 | Generated demo property images | Versioned illustrative fixture inputs for P1-19               | Implemented by the explicit backend seed command; runtime copies use generated storage keys.                                                                                                                   |
 
-Private contracts and IDs in P3-02 require separately authorized storage and delivery. The existing public-image route must not be reused for private documents.
+P3-02 private documents are enabled locally and default to off in new environments. Uploads use `busboy` and two external tools validated locally, ClamAV 1.5.5 (`clamscan`) and qpdf 12.4.3. Refresh ClamAV signatures with `freshclam` before testing. Set absolute executable paths and an absolute private root outside the repository and public media before enabling. Private document bytes never use the public-image route.
 
 ## Engineering workflow and supporting tools
 

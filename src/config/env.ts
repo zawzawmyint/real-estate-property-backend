@@ -32,6 +32,10 @@ const schema = z
       .regex(/^file:.+$/, 'Must be a SQLite file: URL')
       .default('file:./var/data/development.db'),
     STORAGE_ROOT: z.string().min(1).default('./var/uploads'),
+    DOCUMENTS_ENABLED: z.stringbool().default(false),
+    DOCUMENTS_STORAGE_ROOT: z.string().trim().optional(),
+    DOCUMENTS_CLAMSCAN_PATH: z.string().trim().optional(),
+    DOCUMENTS_QPDF_PATH: z.string().trim().optional(),
     PUBLIC_ORIGIN: z
       .url()
       .refine((value) => {
@@ -64,6 +68,7 @@ const schema = z
     EMAIL_ENQUIRY_NOTIFICATIONS_ENABLED: z.stringbool().default(false),
     EMAIL_STAFF_NOTIFICATIONS_ENABLED: z.stringbool().default(false),
     EMAIL_CUSTOMER_VIEWING_NOTIFICATIONS_ENABLED: z.stringbool().default(false),
+    EMAIL_DOCUMENT_NOTIFICATIONS_ENABLED: z.stringbool().default(false),
     EMAIL_CUSTOMER_VIEWING_ACTIVATED_AT: z.string().optional(),
     EMAIL_PAYLOAD_KEYS: z.string().optional(),
     EMAIL_PAYLOAD_ACTIVE_KEY_ID: z.string().optional(),

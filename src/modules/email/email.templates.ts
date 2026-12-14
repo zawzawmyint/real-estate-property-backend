@@ -33,6 +33,36 @@ function renderAcknowledgement(
   };
 }
 
+const documentCopy = {
+  requested: [
+    'Documents requested',
+    'Please sign in to review your new document requests.',
+  ],
+  reminded: [
+    'Document reminder',
+    'A document request still needs your attention.',
+  ],
+  rejected: [
+    'Replacement document needed',
+    'Please sign in to see the review and submit a replacement.',
+  ],
+  shared: [
+    'A document is available',
+    'Our team has shared a document with you.',
+  ],
+  reassigned: [
+    'Your enquiry contact has changed',
+    'Responsibility for your enquiry has changed. Sign in to review your document access.',
+  ],
+  completed: [
+    'Document review complete',
+    'All documents currently requested for your enquiry have been verified.',
+  ],
+} satisfies Record<
+  PayloadFor<'CLIENT_DOCUMENT_UPDATE'>['action'],
+  [string, string]
+>;
+
 const descriptions = {
   LEAD_ASSIGNED: [
     'A lead has been assigned to you',
@@ -71,7 +101,7 @@ const descriptions = {
     'Your viewing at the time below has been cancelled.',
   ],
 } satisfies Record<
-  Exclude<EmailKind, 'WEBSITE_ENQUIRY_RECEIVED'>,
+  Exclude<EmailKind, 'WEBSITE_ENQUIRY_RECEIVED' | 'CLIENT_DOCUMENT_UPDATE'>,
   [string, string]
 >;
 
@@ -91,8 +121,13 @@ export function renderEmail(
   const payload = parseEmailPayload(kind, version, input);
   if ('property' in payload) return renderAcknowledgement(payload);
 
-  const [subject, summary] = descriptions[kind as keyof typeof descriptions];
+  const [subject, summary] =
+    'action' in payload
+      ? documentCopy[payload.action]
+      : descriptions[kind as keyof typeof descriptions];
   const paragraphs = [`Hello ${payload.name},`, summary];
+  if ('action' in payload)
+    paragraphs.push(payload.publicOrigin + '/portal/documents');
   if ('propertyTitle' in payload) {
     paragraphs.push(payload.propertyTitle);
     if (payload.location) paragraphs.push(payload.location);

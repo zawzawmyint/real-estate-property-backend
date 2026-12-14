@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import type { SmtpConfig } from './email.sender.js';
 
 export type EmailGroups = {
+  documentsEnabled?: boolean;
   enquiryEnabled: boolean;
   staffEnabled: boolean;
   customerViewingEnabled: boolean;
@@ -62,6 +63,8 @@ function groupConfig(input: Record<string, unknown>): EmailGroups {
     customerViewingActivatedAt = new Date(cutoff.data);
   }
   return {
+    documentsEnabled:
+      flag('EMAIL_DOCUMENT_NOTIFICATIONS_ENABLED') && flag('DOCUMENTS_ENABLED'),
     enquiryEnabled: flag('EMAIL_ENQUIRY_NOTIFICATIONS_ENABLED'),
     staffEnabled: flag('EMAIL_STAFF_NOTIFICATIONS_ENABLED'),
     customerViewingEnabled,
@@ -109,7 +112,8 @@ export function readProducerConfig(
   input: Record<string, unknown>,
 ): ProducerConfig | null {
   const groups = groupConfig(input);
-  return groups.enquiryEnabled ||
+  return groups.documentsEnabled ||
+    groups.enquiryEnabled ||
     groups.staffEnabled ||
     groups.customerViewingEnabled
     ? payloadConfig(input, groups)

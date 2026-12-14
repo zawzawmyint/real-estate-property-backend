@@ -1,0 +1,2183 @@
+openapi: 3.1.0
+info:
+  title: Private documents API
+  version: 1.0.0
+  description: >-
+    Private document library, request workflow and lead records. Resources are available when the feature and
+    client portal are enabled. No public file URLs. Except for availability, all resources require the
+    matching session realm. Mutation replays compare validated metadata and validated file digests within the
+    same actor and operation scope.
+paths:
+  /api/v1/public/documents:
+    get:
+      operationId: getDocumentsAvailability
+      summary: Read whether private documents are enabled
+      security: []
+      responses:
+        '200':
+          description: Configured feature availability
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentsAvailability'
+  /api/v1/client/documents/library:
+    get:
+      operationId: listPersonalDocuments
+      summary: List personal documents
+      description: >-
+        Requires a live verified client session and current resource authorization. Returns newest items first
+        with an opaque ID tie-break.
+      security:
+        - ClientCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of authorized resources
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalLibraryPage'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+    post:
+      operationId: uploadPersonalDocument
+      summary: Create a personal document
+      description: >-
+        Requires a live verified client session and current resource authorization. Requires an
+        Idempotency-Key UUID and trusted application Origin. Upload parts are bounded, validated and scanned
+        as a batch.
+      security:
+        - ClientCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Authorized mutation outcome
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalLibraryItem'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '503':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - metadata
+                - files
+              properties:
+                metadata:
+                  type: string
+                  description: UTF-8 JSON serialized as a text part. Validate against NewPersonalDocument.
+                  maxLength: 16384
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  minItems: 1
+                  maxItems: 5
+                  description: Repeated files parts; 1 byte–10 MiB each and 25 MiB combined. PDF, JPEG or PNG.
+            encoding:
+              metadata:
+                contentType: text/plain
+              files:
+                contentType: application/pdf, image/jpeg, image/png
+  /api/v1/client/documents/requests:
+    get:
+      operationId: listClientDocumentRequests
+      summary: List document requests on linked enquiries
+      description: >-
+        Requires a live verified client session and current resource authorization. Returns newest items first
+        with an opaque ID tie-break.
+      security:
+        - ClientCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of authorized resources
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientDocumentRequestPage'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+  /api/v1/client/documents/shared:
+    get:
+      operationId: listSharedDocumentRecords
+      summary: List records explicitly shared with the client
+      description: >-
+        Requires a live verified client session and current resource authorization. Returns newest items first
+        with an opaque ID tie-break.
+      security:
+        - ClientCookie: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of authorized resources
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedTransactionRecordPage'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+  /api/v1/staff/leads/{leadId}/documents/requests:
+    get:
+      operationId: listStaffDocumentRequests
+      summary: List document requests on a lead
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. Returns newest items first
+        with an opaque ID tie-break.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of authorized resources
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffDocumentRequestPage'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+    post:
+      operationId: createStaffDocumentRequests
+      summary: Create a batch of document requests
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. Requires an Idempotency-Key
+        UUID and trusted application Origin.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Authorized mutation outcome
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedDocumentRequests'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentRequestInput'
+  /api/v1/staff/leads/{leadId}/documents/records:
+    get:
+      operationId: listStaffDocumentRecords
+      summary: List transaction records on a lead
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. Returns newest items first
+        with an opaque ID tie-break.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: A page of authorized resources
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffTransactionRecordPage'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+    post:
+      operationId: uploadStaffDocumentRecord
+      summary: Upload a private transaction record
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. Requires an Idempotency-Key
+        UUID and trusted application Origin. Upload parts are bounded, validated and scanned as a batch.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Authorized mutation outcome
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffTransactionRecord'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '503':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - metadata
+                - files
+              properties:
+                metadata:
+                  type: string
+                  description: UTF-8 JSON serialized as a text part. Validate against NewTransactionRecord.
+                  maxLength: 16384
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  minItems: 1
+                  maxItems: 5
+                  description: Repeated files parts; 1 byte–10 MiB each and 25 MiB combined. PDF, JPEG or PNG.
+            encoding:
+              metadata:
+                contentType: text/plain
+              files:
+                contentType: application/pdf, image/jpeg, image/png
+  /api/v1/client/documents/library/{documentId}/files/{fileId}:
+    get:
+      operationId: readPersonalDocumentFile
+      summary: Read an authorized private file
+      description: >-
+        Requires a live verified client session and current resource authorization. An original is sent as an
+        attachment. Preview mode returns a normalized PNG for images. PDFs require download. Access is checked
+        on each request before release; file handles are scoped to their containing resource.
+      security:
+        - ClientCookie: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+        - $ref: '#/components/parameters/FileId'
+        - $ref: '#/components/parameters/FileMode'
+      responses:
+        '200':
+          description: Authorized attachment or raster preview
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+            Content-Disposition:
+              schema:
+                type: string
+              description: Inline raster preview or attachment with a generated filename.
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
+            Content-Security-Policy:
+              schema:
+                const: default-src 'none'; sandbox
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '503':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+  /api/v1/client/documents/requests/{requestId}/files/{fileId}:
+    get:
+      operationId: readClientDocumentRequestFile
+      summary: Read an authorized private file
+      description: >-
+        Requires a live verified client session and current resource authorization. An original is sent as an
+        attachment. Preview mode returns a normalized PNG for images. PDFs require download. Access is checked
+        on each request before release; file handles are scoped to their containing resource.
+      security:
+        - ClientCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/FileId'
+        - $ref: '#/components/parameters/FileMode'
+      responses:
+        '200':
+          description: Authorized attachment or raster preview
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+            Content-Disposition:
+              schema:
+                type: string
+              description: Inline raster preview or attachment with a generated filename.
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
+            Content-Security-Policy:
+              schema:
+                const: default-src 'none'; sandbox
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '503':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+  /api/v1/client/documents/shared/{shareId}/files/{fileId}:
+    get:
+      operationId: readSharedDocumentFile
+      summary: Read an authorized private file
+      description: >-
+        Requires a live verified client session and current resource authorization. An original is sent as an
+        attachment. Preview mode returns a normalized PNG for images. PDFs require download. Access is checked
+        on each request before release; file handles are scoped to their containing resource.
+      security:
+        - ClientCookie: []
+      parameters:
+        - $ref: '#/components/parameters/ShareId'
+        - $ref: '#/components/parameters/FileId'
+        - $ref: '#/components/parameters/FileMode'
+      responses:
+        '200':
+          description: Authorized attachment or raster preview
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+            Content-Disposition:
+              schema:
+                type: string
+              description: Inline raster preview or attachment with a generated filename.
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
+            Content-Security-Policy:
+              schema:
+                const: default-src 'none'; sandbox
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '503':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+  /api/v1/staff/leads/{leadId}/documents/requests/{requestId}/files/{fileId}:
+    get:
+      operationId: readStaffDocumentRequestFile
+      summary: Read an authorized private file
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. An original is sent as an
+        attachment. Preview mode returns a normalized PNG for images. PDFs require download. Access is checked
+        on each request before release; file handles are scoped to their containing resource.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/FileId'
+        - $ref: '#/components/parameters/FileMode'
+      responses:
+        '200':
+          description: Authorized attachment or raster preview
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+            Content-Disposition:
+              schema:
+                type: string
+              description: Inline raster preview or attachment with a generated filename.
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
+            Content-Security-Policy:
+              schema:
+                const: default-src 'none'; sandbox
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '503':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+  /api/v1/staff/leads/{leadId}/documents/records/{documentId}/files/{fileId}:
+    get:
+      operationId: readStaffDocumentRecordFile
+      summary: Read an authorized private file
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. An original is sent as an
+        attachment. Preview mode returns a normalized PNG for images. PDFs require download. Access is checked
+        on each request before release; file handles are scoped to their containing resource.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/DocumentId'
+        - $ref: '#/components/parameters/FileId'
+        - $ref: '#/components/parameters/FileMode'
+      responses:
+        '200':
+          description: Authorized attachment or raster preview
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+            Content-Disposition:
+              schema:
+                type: string
+              description: Inline raster preview or attachment with a generated filename.
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
+            Content-Security-Policy:
+              schema:
+                const: default-src 'none'; sandbox
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '503':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+  /api/v1/client/documents/library/{documentId}/versions:
+    post:
+      operationId: replacePersonalDocument
+      summary: Create a new personal document version
+      description: >-
+        Requires a live verified client session and current resource authorization. Requires an
+        Idempotency-Key UUID and trusted application Origin. Upload parts are bounded, validated and scanned
+        as a batch. Earlier grants remain pinned to their specific version.
+      security:
+        - ClientCookie: []
+      parameters:
+        - $ref: '#/components/parameters/DocumentId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Authorized mutation outcome
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalLibraryItem'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '503':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - metadata
+                - files
+              properties:
+                metadata:
+                  type: string
+                  description: UTF-8 JSON serialized as a text part. Validate against DocumentRevisionInput.
+                  maxLength: 16384
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  minItems: 1
+                  maxItems: 5
+                  description: Repeated files parts; 1 byte–10 MiB each and 25 MiB combined. PDF, JPEG or PNG.
+            encoding:
+              metadata:
+                contentType: text/plain
+              files:
+                contentType: application/pdf, image/jpeg, image/png
+  /api/v1/client/documents/requests/{requestId}/submit:
+    post:
+      operationId: submitClientDocumentRequest
+      summary: Submit files or explicitly select a personal version
+      description: >-
+        Requires a live verified client session and current resource authorization. Requires an
+        Idempotency-Key UUID and trusted application Origin. Upload parts are bounded, validated and scanned
+        as a batch.
+      security:
+        - ClientCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authorized mutation outcome
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientDocumentRequest'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '503':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReusePersonalDocument'
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - metadata
+                - files
+              properties:
+                metadata:
+                  type: string
+                  description: UTF-8 JSON serialized as a text part. Validate against DocumentRevisionInput.
+                  maxLength: 16384
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  minItems: 1
+                  maxItems: 5
+                  description: Repeated files parts; 1 byte–10 MiB each and 25 MiB combined. PDF, JPEG or PNG.
+            encoding:
+              metadata:
+                contentType: text/plain
+              files:
+                contentType: application/pdf, image/jpeg, image/png
+  /api/v1/client/documents/grants/{grantId}:
+    delete:
+      operationId: revokePersonalDocumentGrant
+      summary: Revoke one personal grant
+      description: >-
+        Requires a live verified client session and current resource authorization. Requires an
+        Idempotency-Key UUID and trusted application Origin.
+      security:
+        - ClientCookie: []
+      parameters:
+        - $ref: '#/components/parameters/GrantId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/RevisionMatch'
+      responses:
+        '204':
+          description: Operation completed
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+  /api/v1/staff/leads/{leadId}/documents/requests/{requestId}/submission:
+    post:
+      operationId: submitStaffDocumentRequest
+      summary: Upload a staff-attributed request submission
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. Requires an Idempotency-Key
+        UUID and trusted application Origin. Upload parts are bounded, validated and scanned as a batch.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authorized mutation outcome
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffDocumentRequest'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '503':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - metadata
+                - files
+              properties:
+                metadata:
+                  type: string
+                  description: UTF-8 JSON serialized as a text part. Validate against LinkedDocumentRevisionInput.
+                  maxLength: 16384
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  minItems: 1
+                  maxItems: 5
+                  description: Repeated files parts; 1 byte–10 MiB each and 25 MiB combined. PDF, JPEG or PNG.
+            encoding:
+              metadata:
+                contentType: text/plain
+              files:
+                contentType: application/pdf, image/jpeg, image/png
+  /api/v1/staff/leads/{leadId}/documents/requests/{requestId}/review:
+    post:
+      operationId: reviewStaffDocumentRequest
+      summary: Verify or reject the current submission
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. Requires an Idempotency-Key
+        UUID and trusted application Origin.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authorized mutation outcome
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffDocumentRequest'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentReviewInput'
+  /api/v1/staff/leads/{leadId}/documents/requests/{requestId}/cancel:
+    post:
+      operationId: cancelStaffDocumentRequest
+      summary: Cancel an unfinished document request
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. Requires an Idempotency-Key
+        UUID and trusted application Origin.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authorized mutation outcome
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffDocumentRequest'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkedDocumentRevisionInput'
+  /api/v1/staff/leads/{leadId}/documents/requests/{requestId}/remind:
+    post:
+      operationId: remindStaffDocumentRequest
+      summary: Send an eligible document reminder
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. Requires an Idempotency-Key
+        UUID and trusted application Origin.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204':
+          description: Operation completed
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkedDocumentRevisionInput'
+  /api/v1/staff/leads/{leadId}/documents/records/{documentId}/versions:
+    post:
+      operationId: replaceStaffDocumentRecord
+      summary: Create a new transaction record version
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. Requires an Idempotency-Key
+        UUID and trusted application Origin. Upload parts are bounded, validated and scanned as a batch.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/DocumentId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Authorized mutation outcome
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffTransactionRecord'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '503':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - metadata
+                - files
+              properties:
+                metadata:
+                  type: string
+                  description: UTF-8 JSON serialized as a text part. Validate against DocumentRevisionInput.
+                  maxLength: 16384
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  minItems: 1
+                  maxItems: 5
+                  description: Repeated files parts; 1 byte–10 MiB each and 25 MiB combined. PDF, JPEG or PNG.
+            encoding:
+              metadata:
+                contentType: text/plain
+              files:
+                contentType: application/pdf, image/jpeg, image/png
+  /api/v1/staff/leads/{leadId}/documents/records/{documentId}/shares:
+    post:
+      operationId: shareStaffDocumentRecord
+      summary: Explicitly share a pinned transaction version
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. Requires an Idempotency-Key
+        UUID and trusted application Origin.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/DocumentId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Authorized mutation outcome
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedTransactionRecord'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareTransactionRecord'
+  /api/v1/staff/leads/{leadId}/documents/shares/{shareId}:
+    delete:
+      operationId: withdrawStaffDocumentShare
+      summary: Withdraw one outbound document share
+      description: >-
+        Requires live staff authorization for the lead and applicable deal access. Requires an Idempotency-Key
+        UUID and trusted application Origin.
+      security:
+        - StaffCookie: []
+      parameters:
+        - $ref: '#/components/parameters/LeadId'
+        - $ref: '#/components/parameters/ShareId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/RevisionMatch'
+      responses:
+        '204':
+          description: Operation completed
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/PrivateDocumentNoStore'
+        '400':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '401':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '403':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '404':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '409':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '413':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '415':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '422':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+        '429':
+          $ref: '#/components/responses/PrivateDocumentRateError'
+        '500':
+          $ref: '#/components/responses/PrivateDocumentFailure'
+components:
+  securitySchemes:
+    StaffCookie:
+      type: apiKey
+      in: cookie
+      name: agency.session
+      description: Production uses a Secure __Host- cookie.
+    ClientCookie:
+      type: apiKey
+      in: cookie
+      name: agency.client.session
+      description: Production uses a Secure __Host- cookie.
+  parameters:
+    LeadId:
+      name: leadId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DocumentId:
+      name: documentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ShareId:
+      name: shareId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    GrantId:
+      name: grantId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    FileId:
+      name: fileId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 1000000
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    FileMode:
+      name: mode
+      in: query
+      required: true
+      schema:
+        type: string
+        enum:
+          - preview
+          - download
+    Origin:
+      name: Origin
+      in: header
+      required: true
+      schema:
+        type: string
+        description: Must equal the configured application Origin.
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RevisionMatch:
+      name: If-Match
+      in: header
+      required: true
+      schema:
+        type: string
+        pattern: ^"?[1-9][0-9]*"?$
+        description: Current integer revision, optionally quoted.
+  headers:
+    PrivateDocumentNoStore:
+      description: Document data is private and must not be cached.
+      schema:
+        const: private, no-store
+  responses:
+    PrivateDocumentFailure:
+      description: >-
+        Safe error envelope for malformed input, access denial, conflict, invalid files, or unavailable
+        validation or storage.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateDocumentNoStore'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PrivateDocumentError'
+    PrivateDocumentRateError:
+      description: Request, upload or reminder limit reached.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/PrivateDocumentNoStore'
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+          description: Seconds until another request may be attempted.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PrivateDocumentError'
+  schemas:
+    DocumentsAvailability:
+      type: object
+      additionalProperties: false
+      required:
+        - enabled
+      properties:
+        enabled:
+          type: boolean
+    DocumentFile:
+      type: object
+      additionalProperties: false
+      required:
+        - fileId
+        - displayName
+        - mediaType
+        - bytes
+      properties:
+        fileId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        mediaType:
+          type: string
+          enum:
+            - application/pdf
+            - image/jpeg
+            - image/png
+        bytes:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+    DocumentVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - documentId
+        - versionId
+        - type
+        - label
+        - createdAt
+        - uploaderRole
+        - files
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        versionId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - emirates_id
+            - passport
+            - residence_visa
+            - salary_certificate
+            - bank_statement
+            - contract
+            - receipt
+            - other
+        label:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 80
+              description: A trimmed label is required exactly when type is other.
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+        uploaderRole:
+          type: string
+          enum:
+            - client
+            - admin
+            - manager
+            - agent
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentFile'
+          minItems: 1
+          maxItems: 5
+    StaffPersonalSubmission:
+      type: object
+      additionalProperties: false
+      required:
+        - submissionId
+        - type
+        - label
+        - createdAt
+        - uploaderRole
+        - files
+      properties:
+        submissionId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - emirates_id
+            - passport
+            - residence_visa
+            - salary_certificate
+            - bank_statement
+            - contract
+            - receipt
+            - other
+        label:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 80
+              description: A trimmed label is required exactly when type is other.
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+        uploaderRole:
+          type: string
+          enum:
+            - client
+            - admin
+            - manager
+            - agent
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentFile'
+          minItems: 1
+          maxItems: 5
+    ClientDocumentRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - type
+        - label
+        - status
+        - revision
+        - dueDate
+        - message
+        - rejectionReason
+        - overdue
+        - reviewedAt
+        - allowedActions
+        - enquiryLabel
+        - agentDisplayName
+        - submission
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - emirates_id
+            - passport
+            - residence_visa
+            - salary_certificate
+            - bank_statement
+            - contract
+            - receipt
+            - other
+        label:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 80
+              description: A trimmed label is required exactly when type is other.
+            - type: 'null'
+        status:
+          type: string
+          enum:
+            - awaiting_upload
+            - pending_review
+            - verified
+            - rejected
+            - cancelled
+        revision:
+          type: integer
+          minimum: 1
+        dueDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: 'null'
+        message:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 500
+            - type: 'null'
+        rejectionReason:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 500
+            - type: 'null'
+        overdue:
+          type: boolean
+        reviewedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        allowedActions:
+          type: array
+          items:
+            type: string
+            enum:
+              - submit
+              - remind
+              - review
+              - cancel
+              - download
+        enquiryLabel:
+          type: string
+        agentDisplayName:
+          anyOf:
+            - type: string
+            - type: 'null'
+        submission:
+          anyOf:
+            - $ref: '#/components/schemas/DocumentVersion'
+            - type: 'null'
+    StaffDocumentRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - type
+        - label
+        - status
+        - revision
+        - dueDate
+        - message
+        - rejectionReason
+        - overdue
+        - reviewedAt
+        - allowedActions
+        - submission
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - emirates_id
+            - passport
+            - residence_visa
+            - salary_certificate
+            - bank_statement
+            - contract
+            - receipt
+            - other
+        label:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 80
+              description: A trimmed label is required exactly when type is other.
+            - type: 'null'
+        status:
+          type: string
+          enum:
+            - awaiting_upload
+            - pending_review
+            - verified
+            - rejected
+            - cancelled
+        revision:
+          type: integer
+          minimum: 1
+        dueDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: 'null'
+        message:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 500
+            - type: 'null'
+        rejectionReason:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 500
+            - type: 'null'
+        overdue:
+          type: boolean
+        reviewedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        allowedActions:
+          type: array
+          items:
+            type: string
+            enum:
+              - submit
+              - remind
+              - review
+              - cancel
+              - download
+        submission:
+          anyOf:
+            - oneOf:
+                - $ref: '#/components/schemas/DocumentVersion'
+                - $ref: '#/components/schemas/StaffPersonalSubmission'
+            - type: 'null'
+    PersonalDocumentGrant:
+      type: object
+      additionalProperties: false
+      required:
+        - grantId
+        - versionId
+        - enquiryLabel
+        - agentDisplayName
+        - sharedAt
+        - revision
+      properties:
+        grantId:
+          type: string
+          format: uuid
+        versionId:
+          type: string
+          format: uuid
+        enquiryLabel:
+          type: string
+        agentDisplayName:
+          anyOf:
+            - type: string
+            - type: 'null'
+        sharedAt:
+          type: string
+          format: date-time
+        revision:
+          type: integer
+          minimum: 1
+    PersonalLibraryItem:
+      type: object
+      additionalProperties: false
+      required:
+        - currentVersion
+        - revision
+        - grants
+      properties:
+        currentVersion:
+          $ref: '#/components/schemas/DocumentVersion'
+        revision:
+          type: integer
+          minimum: 1
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonalDocumentGrant'
+    SharedTransactionRecord:
+      type: object
+      additionalProperties: false
+      required:
+        - shareId
+        - version
+        - enquiryLabel
+        - agentDisplayName
+        - sharedAt
+        - revision
+      properties:
+        shareId:
+          type: string
+          format: uuid
+        version:
+          $ref: '#/components/schemas/DocumentVersion'
+        enquiryLabel:
+          type: string
+        agentDisplayName:
+          anyOf:
+            - type: string
+            - type: 'null'
+        sharedAt:
+          type: string
+          format: date-time
+        revision:
+          type: integer
+          minimum: 1
+    StaffTransactionRecord:
+      type: object
+      additionalProperties: false
+      required:
+        - version
+        - revision
+        - dealId
+        - activeShareId
+        - activeShareRevision
+        - allowedActions
+      properties:
+        version:
+          $ref: '#/components/schemas/DocumentVersion'
+        revision:
+          type: integer
+          minimum: 1
+        dealId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        activeShareId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        activeShareRevision:
+          anyOf:
+            - type: integer
+              minimum: 1
+            - type: 'null'
+        allowedActions:
+          type: array
+          items:
+            type: string
+            enum:
+              - download
+              - replace
+              - share
+              - withdraw
+    PersonalLibraryPage:
+      type: object
+      additionalProperties: false
+      required:
+        - page
+        - pageSize
+        - total
+        - items
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonalLibraryItem'
+    ClientDocumentRequestPage:
+      type: object
+      additionalProperties: false
+      required:
+        - page
+        - pageSize
+        - total
+        - verified
+        - required
+        - items
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        total:
+          type: integer
+          minimum: 0
+        verified:
+          type: integer
+          minimum: 0
+        required:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientDocumentRequest'
+    SharedTransactionRecordPage:
+      type: object
+      additionalProperties: false
+      required:
+        - page
+        - pageSize
+        - total
+        - items
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SharedTransactionRecord'
+    StaffDocumentRequestPage:
+      type: object
+      additionalProperties: false
+      required:
+        - page
+        - pageSize
+        - total
+        - verified
+        - required
+        - linkRevision
+        - clientName
+        - writable
+        - items
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        total:
+          type: integer
+          minimum: 0
+        verified:
+          type: integer
+          minimum: 0
+        required:
+          type: integer
+          minimum: 0
+        linkRevision:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 200
+            - type: 'null'
+        clientName:
+          anyOf:
+            - type: string
+            - type: 'null'
+        writable:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffDocumentRequest'
+    StaffTransactionRecordPage:
+      type: object
+      additionalProperties: false
+      required:
+        - eligibleDealId
+        - page
+        - pageSize
+        - total
+        - linkRevision
+        - clientName
+        - writable
+        - items
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 50
+        total:
+          type: integer
+          minimum: 0
+        linkRevision:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 200
+            - type: 'null'
+        clientName:
+          anyOf:
+            - type: string
+            - type: 'null'
+        writable:
+          type: boolean
+        eligibleDealId:
+          anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffTransactionRecord'
+    CreatedDocumentRequests:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffDocumentRequest'
+          minItems: 1
+          maxItems: 10
+    DocumentRequestInput:
+      type: object
+      additionalProperties: false
+      required:
+        - linkRevision
+        - items
+      properties:
+        linkRevision:
+          type: string
+          minLength: 1
+          maxLength: 200
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - type
+            properties:
+              type:
+                type: string
+                enum:
+                  - emirates_id
+                  - passport
+                  - residence_visa
+                  - salary_certificate
+                  - bank_statement
+                  - contract
+                  - receipt
+                  - other
+              label:
+                type: string
+                minLength: 1
+                maxLength: 80
+                description: A trimmed label is required exactly when type is other.
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+        dueDate:
+          type: string
+          format: date
+          description: Current or future Dubai calendar date.
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+    NewPersonalDocument:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          enum:
+            - emirates_id
+            - passport
+            - residence_visa
+            - salary_certificate
+            - bank_statement
+    NewTransactionRecord:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          enum:
+            - contract
+            - receipt
+            - other
+        label:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: A trimmed label is required exactly when type is other.
+        dealId:
+          type: string
+          format: uuid
+    DocumentRevisionInput:
+      type: object
+      additionalProperties: false
+      required:
+        - expectedRevision
+      properties:
+        expectedRevision:
+          type: integer
+          minimum: 1
+    LinkedDocumentRevisionInput:
+      type: object
+      additionalProperties: false
+      required:
+        - expectedRevision
+        - linkRevision
+      properties:
+        expectedRevision:
+          type: integer
+          minimum: 1
+        linkRevision:
+          type: string
+          minLength: 1
+          maxLength: 200
+    DocumentReviewInput:
+      type: object
+      additionalProperties: false
+      required:
+        - expectedRevision
+        - decision
+      properties:
+        expectedRevision:
+          type: integer
+          minimum: 1
+        decision:
+          type: string
+          enum:
+            - verify
+            - reject
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Required for reject, otherwise omitted.
+    ReusePersonalDocument:
+      type: object
+      additionalProperties: false
+      required:
+        - expectedRevision
+        - versionId
+      properties:
+        expectedRevision:
+          type: integer
+          minimum: 1
+        versionId:
+          type: string
+          format: uuid
+    ShareTransactionRecord:
+      type: object
+      additionalProperties: false
+      required:
+        - expectedRevision
+        - linkRevision
+        - versionId
+      properties:
+        expectedRevision:
+          type: integer
+          minimum: 1
+        linkRevision:
+          type: string
+          minLength: 1
+          maxLength: 200
+        versionId:
+          type: string
+          format: uuid
+    PrivateDocumentError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+            - code
+            - message
+            - requestId
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string
+              format: uuid

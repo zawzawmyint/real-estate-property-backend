@@ -2,6 +2,10 @@
 
 Status: Project overview. Foundation, staff authentication/roles, property management, public discovery APIs and demo data are verified.
 
+## Enabled locally; production activation pending P3-02 — private document uploads
+
+The [feature specification](specs/private-document-uploads/spec.md), [backend-owned contract](specs/private-document-uploads/contract.md) and [implementation plan](docs/superpowers/plans/2026-12-14-private-document-uploads.md) record private storage, client/agent document workflows, auditable grants and transactional-email intents. Full Vitest passed 464 tests in 107 files; final focused reassignment/document regressions, lint, build and type checking passed. The normal development database migration and `scripts/check-database.ts` passed after backup. Real ClamAV desktop and mobile flows passed two-sided uploads, staff sharing, rejection and replacement, reuse across two enquiries, independent withdrawal and cancellation, English/Arabic views and desktop 200% zoom. P3-02 stays unchecked pending controlled-recipient email validation, production storage/backup approval and rollout.
+
 ## Implemented locally; final browser acceptance pending P3-05 — Arabic and English support
 
 The [feature specification](specs/arabic-english-support/spec.md), [backend-owned contract](specs/arabic-english-support/contract.md) and [implementation plan](docs/superpowers/plans/2026-12-08-arabic-english-support.md) cover both languages across public pages, client portal and staff CRM, with `next-intl`/RTL UI work and manually maintained Arabic property content. The backend implementation and its API reconciliation are locally verified: `titleAr`, `descriptionAr` and derived Arabic title search are additive; authorized property/read projections preserve existing privacy boundaries; and public editorial reads negotiate bounded English/Arabic preferences with explicit resolved-language metadata. Backend `bun run check` passed 438 tests in 102 files, the preview-copy migration rehearsal and `db:check` passed, and frontend API snapshots/types, `api:check`, lint, formatting, type checking, production build and 555 unit tests passed. A final active Arabic Contact runtime inspection was clean. The normal development database was not activated, and the broad browser run was aborted rather than claimed as clean. P3-05 remains unchecked only for human review of required Arabic copy and complete keyboard/dialog/calendar interaction coverage across every surface; the broad run is not an additional gate.
@@ -32,7 +36,7 @@ The [lead temperature tags specification](specs/lead-temperature-tags/spec.md), 
 
 ## Purpose and scope
 
-Provide the agency's independently versioned Express API, owning business rules, authorization, persistence and file storage for the public website and internal CRM. Deliver one verified feature slice at a time. Client portal and private-document capabilities remain later, optional work.
+Provide the agency's independently versioned Express API, owning business rules, authorization, persistence and file storage for the public website and internal CRM. Deliver one verified feature slice at a time. The client portal and private documents are optional capabilities with separate activation requirements.
 
 This file defines project-wide scope and boundaries and indexes existing specifications. Detailed behavior, contracts and acceptance criteria belong in feature specs; this overview does not replace them or mark planned features delivered.
 
@@ -57,7 +61,7 @@ This file defines project-wide scope and boundaries and indexes existing specifi
 
 - Express application factory, health endpoint, structured errors, request IDs, validated configuration and logging.
 - Prisma/SQLite connection verification and Better Auth User, Session, Account and Verification schema migrations.
-- Local storage adapter, public image delivery and validated public-property uploads; no private-document storage.
+- Local storage adapter, public image delivery and validated public-property uploads; default-off private-document storage is separately authorized and never publicly served.
 - Independent tooling, CI and validation commands. See the [foundation specification](specs/project-foundation/spec.md) for recorded evidence.
 - Repository-contained shared documents and mockup. See [documentation organization](specs/documentation-organization/spec.md).
 - Better Auth 1.7.12 staff authentication, trusted operator lifecycle commands, and Admin/Manager/Agent session identities. See the [staff authentication and roles specification](specs/staff-authentication-and-roles/spec.md).
@@ -95,7 +99,7 @@ The auth implementation uses Better Auth 1.7.12's native server handler in Expre
 - The [OpenAPI contract](docs/api/openapi.yaml) owns implemented HTTP contracts. Define schemas, validation, errors and permissions alongside each new endpoint.
 - Health is liveness, not database readiness or proof of staff authorization.
 - Public inquiry responses exclude lead data; staff lead data remains role-scoped and excludes property-owner details, staff email and receipt material.
-- SQLite and local public-image storage are current choices. PostgreSQL and S3 are deferred migrations; private documents need separate authorized storage and delivery.
+- SQLite and local public-image storage are current choices. PostgreSQL and S3 are deferred migrations; private documents use separately authorized storage and delivery while their capability is enabled.
 - Define session lifecycle, browser/proxy behavior and authenticated server requests in the authentication specs before implementation.
 - Viewing management is verified. It adds the backend-owned `/api/v1/staff/viewings` contract, additive SQLite persistence and current-lead-assignment authorization; see [the feature specification](specs/viewing-management/spec.md) and [OpenAPI contract](docs/api/viewings.openapi.yaml). Booking never changes lead stage or inquiry property.
 - Follow-up tasks are verified at `/api/v1/staff/tasks` with additive SQLite persistence, current-lead-assignment authorization, versioned writes, durable creation receipts and server-derived overdue state; see [the feature specification](specs/follow-up-tasks/spec.md) and [OpenAPI contract](docs/api/tasks.openapi.yaml). Backend checks, task-focused browser evidence and the final unchanged serial legacy browser regression passed; P1-26/P1-27 are checked off. Broader reporting remains future work.
