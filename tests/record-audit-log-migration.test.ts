@@ -26,12 +26,11 @@ it('activates once on a populated database without backfill and uses indexes on 
         await db.$executeRawUnsafe(statement);
     }
     for (const name of names.slice(0, target)) await apply(name);
-    await db.property.create({
-      data: { id: 'historical', title: 'Existing property', purpose: 'sale' },
-    });
-    const before = await db.property.findMany();
+    await db.$executeRaw`INSERT INTO Property (id, title, purpose, updatedAt)
+      VALUES ('historical', 'Existing property', 'sale', CURRENT_TIMESTAMP)`;
+    const before = await db.$queryRaw`SELECT * FROM Property`;
     await apply(names[target]!);
-    expect(await db.property.findMany()).toEqual(before);
+    expect(await db.$queryRaw`SELECT * FROM Property`).toEqual(before);
     expect(await db.recordAuditEvent.count()).toBe(0);
     expect(await db.recordAuditCoverage.findMany()).toEqual([
       { id: 1, coverageVersion: 1, startedAt: expect.any(Date) },

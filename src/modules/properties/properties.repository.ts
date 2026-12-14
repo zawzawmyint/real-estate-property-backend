@@ -19,6 +19,7 @@ export const summarySelect = {
   isDemo: true,
   id: true,
   title: true,
+  titleAr: true,
   purpose: true,
   type: true,
   priceFils: true,
@@ -33,7 +34,11 @@ export const summarySelect = {
   },
 } satisfies Prisma.PropertySelect;
 
-export const detailSelect = { ...summarySelect, description: true } as const;
+export const detailSelect = {
+  ...summarySelect,
+  description: true,
+  descriptionAr: true,
+} as const;
 
 export const staffSelect = {
   ...detailSelect,
@@ -140,7 +145,7 @@ function propertyPredicate(
   if (staff && query.q) {
     const text = normalizeSearchText(query.q);
     clauses.push(
-      Prisma.sql`(instr(searchTitle, ${text}) > 0 OR instr(searchCity, ${text}) > 0 OR instr(searchCommunity, ${text}) > 0)`,
+      Prisma.sql`(instr(searchTitle, ${text}) > 0 OR instr(searchTitleAr, ${text}) > 0 OR instr(searchCity, ${text}) > 0 OR instr(searchCommunity, ${text}) > 0)`,
     );
   }
   const predicate = Prisma.join(clauses, ' AND ');

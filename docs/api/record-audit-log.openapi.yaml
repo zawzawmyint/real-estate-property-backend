@@ -246,6 +246,7 @@ components:
               'type': 'object',
               'additionalProperties': false,
               'required': ['field', 'redacted'],
+              'description': 'Sensitive changed fields record only a marker. This includes property description and descriptionAr.',
               'properties':
                 {
                   'field': { 'type': 'string' },
@@ -256,6 +257,7 @@ components:
               'type': 'object',
               'additionalProperties': false,
               'required': ['field', 'redacted', 'before', 'after'],
+              'description': 'Allowlisted changed fields can include property titleAr. Property descriptions are always redacted.',
               'properties':
                 {
                   'field': { 'type': 'string' },

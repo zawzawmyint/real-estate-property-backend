@@ -18,9 +18,11 @@ const area = z
   .refine((value) => Number(value) > 0 && Number(value) <= 1_000_000);
 const fields = {
   title: text(160),
+  titleAr: text(160).nullable(),
   purpose: z.enum(purposes),
   type: z.enum(propertyTypes).nullable(),
   description: text(10_000).nullable(),
+  descriptionAr: text(10_000).nullable(),
   priceFils: z.number().int().min(1).max(1_000_000_000_000).nullable(),
   city: text(120).nullable(),
   community: text(120).nullable(),
@@ -166,9 +168,11 @@ export function toData(input: PropertyInput) {
   // alone do not prevent additional properties on runtime objects.
   const remaining = {
     title: input.title,
+    titleAr: input.titleAr,
     purpose: input.purpose,
     type: input.type,
     description: input.description,
+    descriptionAr: input.descriptionAr,
     city: input.city,
     community: input.community,
     bedrooms: input.bedrooms,

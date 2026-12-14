@@ -2,8 +2,9 @@ import type { Storage } from '../../infrastructure/storage/storage.js';
 import type { StaffRole } from '../auth/auth.js';
 import type { PublicRecord, PropertyRecord } from './properties.repository.js';
 
-type RecordWithPhotos = Omit<PublicRecord, 'description'> & {
+type RecordWithPhotos = Omit<PublicRecord, 'description' | 'descriptionAr'> & {
   description?: string | null;
+  descriptionAr?: string | null;
 };
 
 export function propertyDto(
@@ -22,6 +23,7 @@ export function propertyDto(
     isDemo: record.isDemo,
     id: record.id,
     title: record.title,
+    titleAr: record.titleAr,
     purpose: record.purpose,
     type: record.type,
     priceFils: record.priceFils === null ? null : Number(record.priceFils),
@@ -39,7 +41,13 @@ export function propertyDto(
     return {
       ...base,
       coverPhoto: photos[0]!,
-      ...(detail ? { description: record.description, photos } : {}),
+      ...(detail
+        ? {
+            description: record.description,
+            descriptionAr: record.descriptionAr,
+            photos,
+          }
+        : {}),
     };
 
   const staff = record as PropertyRecord;
@@ -47,6 +55,7 @@ export function propertyDto(
   return {
     ...base,
     description: staff.description,
+    descriptionAr: staff.descriptionAr,
     publishingState: staff.publishingState,
     availability: staff.availability,
     featured: staff.featured,

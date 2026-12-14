@@ -3,6 +3,7 @@ import type { Actor } from '../leads/leads.repository.js';
 
 const propertyFields = [
   'title',
+  'titleAr',
   'type',
   'purpose',
   'priceFils',
@@ -18,6 +19,7 @@ const propertyFields = [
   'ownerName',
   'ownerPhone',
   'description',
+  'descriptionAr',
 ];
 const leadFields = [
   'name',
@@ -48,6 +50,7 @@ const sensitive = new Set([
   'ownerName',
   'ownerPhone',
   'description',
+  'descriptionAr',
   'name',
   'phone',
   'email',

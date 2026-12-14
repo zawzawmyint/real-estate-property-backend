@@ -26,17 +26,16 @@ it('adds durable import receipts to a populated database without changing proper
     const index = names.findIndex((name) => name.endsWith('_property_import'));
     expect(index).toBeGreaterThan(0);
     for (const name of names.slice(0, index)) await apply(name);
-    const property = await database.property.create({
-      data: {
-        title: 'Existing populated property',
-        purpose: 'sale',
-        ownerName: 'Private owner',
-      },
-    });
+    const propertyId = 'existing-property';
+    await database.$executeRaw`INSERT INTO Property (id, title, purpose, ownerName, updatedAt)
+      VALUES (${propertyId}, 'Existing populated property', 'sale', 'Private owner', CURRENT_TIMESTAMP)`;
+    const property = await database.$queryRaw<
+      Record<string, unknown>[]
+    >`SELECT * FROM Property`;
     for (const name of names.slice(index)) await apply(name);
-    expect(
-      await database.property.findUniqueOrThrow({ where: { id: property.id } }),
-    ).toEqual(property);
+    expect(await database.$queryRaw`SELECT * FROM Property`).toMatchObject(
+      property,
+    );
     expect(await database.propertyImportReceipt.count()).toBe(0);
     await database.propertyImportReceipt.create({
       data: {
@@ -45,10 +44,10 @@ it('adds durable import receipts to a populated database without changing proper
         contentDigest: 'digest',
         schemaVersion: 1,
         createdCount: 1,
-        propertyIdsJson: JSON.stringify([property.id]),
+        propertyIdsJson: JSON.stringify([propertyId]),
       },
     });
-    await database.property.delete({ where: { id: property.id } });
+    await database.property.delete({ where: { id: propertyId } });
     expect(await database.propertyImportReceipt.count()).toBe(1);
     expect(await database.$queryRawUnsafe('PRAGMA foreign_key_check')).toEqual(
       [],

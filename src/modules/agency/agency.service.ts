@@ -1,4 +1,5 @@
 import { AppError } from '../../shared/errors/app-error.js';
+import type { EditorialLanguage } from './agency-language.js';
 import type { AgencyRepository } from './agency.repository.js';
 import { agencyCatalogSchema, agentSlugSchema } from './agency.schema.js';
 import {
@@ -21,21 +22,21 @@ export function createAgencyService(repository: AgencyRepository) {
   }
 
   return {
-    agency() {
-      return publicAgencyDto(content().agency);
+    agency(language: EditorialLanguage) {
+      return publicAgencyDto(content().agency, language);
     },
 
-    agents() {
+    agents(language: EditorialLanguage) {
       // UTF-16 code-unit comparison is deterministic across deployment locales.
       const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
       const items = content()
         .agents.filter((agent) => agent.published)
         .sort((a, b) => compare(a.name, b.name) || compare(a.slug, b.slug))
-        .map(publicAgentSummaryDto);
+        .map((agent) => publicAgentSummaryDto(agent, language));
       return { items, total: items.length };
     },
 
-    agent(slug: unknown) {
+    agent(slug: unknown, language: EditorialLanguage) {
       const catalog = content();
       const parsed = agentSlugSchema.safeParse(slug);
       const agent = parsed.success
@@ -44,7 +45,7 @@ export function createAgencyService(repository: AgencyRepository) {
           )
         : undefined;
       if (!agent) throw new AppError(404, 'NOT_FOUND', 'Agent not found');
-      return publicAgentDetailDto(agent);
+      return publicAgentDetailDto(agent, language);
     },
   };
 }

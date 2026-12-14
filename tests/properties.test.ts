@@ -340,6 +340,7 @@ it('publishes complete photographic listings, filters eligible public DTOs and h
       'id',
       'isDemo',
       'title',
+      'titleAr',
       'purpose',
       'type',
       'priceFils',
@@ -350,6 +351,7 @@ it('publishes complete photographic listings, filters eligible public DTOs and h
       'areaSqft',
       'coverPhoto',
       'description',
+      'descriptionAr',
       'photos',
     ].sort(),
   );
@@ -362,6 +364,7 @@ it('publishes complete photographic listings, filters eligible public DTOs and h
   expect(listing.status).toBe(200);
   expect(listing.body.items[0].id).toBe(first.id);
   expect(listing.body.items[0]).not.toHaveProperty('description');
+  expect(listing.body.items[0]).not.toHaveProperty('descriptionAr');
   expect(
     (
       await write('patch', `${staffPath}/${first.id}`).send({

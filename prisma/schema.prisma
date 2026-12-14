@@ -113,13 +113,16 @@ model Property {
   demoKey         String?               @unique
   isDemo          Boolean               @default(false)
   title           String
+  titleAr         String?
   purpose         String
   type            String?
   description     String?
+  descriptionAr   String?
   priceFils       BigInt?
   city            String?
   community       String?
   searchTitle     String                @default("")
+  searchTitleAr   String                @default("")
   searchCity      String                @default("")
   searchCommunity String                @default("")
   bedrooms        Int?

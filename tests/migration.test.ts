@@ -8,7 +8,10 @@ import { createStaffAuth } from '../src/modules/auth/auth.js';
 import { createApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
 import request from 'supertest';
-import { backfillPropertySearch } from '../src/modules/properties/property-search.js';
+import {
+  backfillPropertySearch,
+  verifyPropertySearch,
+} from '../src/modules/properties/property-search.js';
 import { backfillLeadSearch } from '../src/modules/leads/lead-search.js';
 
 it('deploys auth migrations into a missing nested SQLite file and can be rerun', async () => {
@@ -165,11 +168,34 @@ it('upgrades an existing auth database without losing credentials and persists p
       where: { id: 'legacy-search' },
     });
     expect(legacy).toMatchObject({
+      title: 'Étage %_',
+      titleAr: null,
+      descriptionAr: null,
+      searchTitleAr: '',
       searchTitle: 'étage %_',
       searchCity: 'münchen',
       searchCommunity: 'canal_',
     });
     expect(legacy.updatedAt.toISOString()).toBe('2026-01-01T00:00:00.000Z');
+
+    const titleAr = 'ا\u0654براج';
+    await database.$executeRaw`UPDATE Property SET titleAr = ${titleAr}
+      WHERE id = 'legacy-search'`;
+    await expect(verifyPropertySearch(database)).rejects.toThrow(
+      'search data is inconsistent',
+    );
+    await backfillPropertySearch(database);
+    await backfillPropertySearch(database);
+    await verifyPropertySearch(database);
+    expect(
+      await database.property.findUniqueOrThrow({
+        where: { id: 'legacy-search' },
+      }),
+    ).toEqual({
+      ...legacy,
+      titleAr,
+      searchTitleAr: 'أبراج',
+    });
 
     const app = createApp(env, auth, database);
     const login = await request(app)
@@ -258,9 +284,12 @@ it('adds tasks to populated lead/viewing data without changing history and enfor
         email: 'creator@task-upgrade.test',
       },
     });
-    const property = await database.property.create({
-      data: { title: 'Existing property', purpose: 'sale' },
-    });
+    const property = {
+      id: 'historical-task-property',
+      title: 'Existing property',
+    };
+    await database.$executeRaw`INSERT INTO Property (id, title, purpose, updatedAt)
+      VALUES (${property.id}, ${property.title}, 'sale', CURRENT_TIMESTAMP)`;
     // The current Prisma client inserts temperature, absent before this upgrade.
     const lead = { id: 'historical-task-lead', name: 'Existing lead' };
     await database.$executeRaw`INSERT INTO Lead (id,name,purpose,source,searchName,searchPhone,searchEmail,searchPropertyTitle,assignedAgentId,updatedAt) VALUES (${lead.id},${lead.name},'sale','walk_in','existing lead','','','',${user.id},${Date.now()})`;

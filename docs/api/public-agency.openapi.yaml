@@ -16,6 +16,15 @@
               'operationId': 'getPublicAgency',
               'summary': 'getPublicAgency',
               'description': 'Anonymous, read-only curated editorial content, independent of staff accounts. No query parameters accepted; unknown or duplicate query keys return 400. Catalog validation fails closed for all content routes. Plain-text content; no internal editorial or auth fields.',
+              'parameters':
+                [
+                  {
+                    'in': 'header',
+                    'name': 'Accept-Language',
+                    'description': 'Optional language preferences for public editorial content. English and Arabic primary ranges are supported. Highest nonzero quality wins, with header order breaking ties. Absent, malformed or unsupported preferences, more than 512 characters or more than 16 ranges default to English.',
+                    'schema': { 'type': 'string' },
+                  },
+                ],
               'responses':
                 {
                   '200':
@@ -23,6 +32,16 @@
                       'description': 'Public content',
                       'headers':
                         {
+                          'Content-Language':
+                            {
+                              'schema':
+                                { 'type': 'string', 'enum': ['en', 'ar'] },
+                            },
+                          'Vary':
+                            {
+                              'schema': { 'type': 'string' },
+                              'description': 'Includes Accept-Language.',
+                            },
                           'Cache-Control':
                             {
                               'schema':
@@ -104,6 +123,15 @@
               'operationId': 'listPublicAgents',
               'summary': 'listPublicAgents',
               'description': 'Anonymous, read-only curated editorial content, independent of staff accounts. No query parameters accepted; unknown or duplicate query keys return 400. Catalog validation fails closed for all content routes. Plain-text content; no internal editorial or auth fields.',
+              'parameters':
+                [
+                  {
+                    'in': 'header',
+                    'name': 'Accept-Language',
+                    'description': 'Optional language preferences for public editorial content. English and Arabic primary ranges are supported. Highest nonzero quality wins, with header order breaking ties. Absent, malformed or unsupported preferences, more than 512 characters or more than 16 ranges default to English.',
+                    'schema': { 'type': 'string' },
+                  },
+                ],
               'responses':
                 {
                   '200':
@@ -111,6 +139,16 @@
                       'description': 'Public content',
                       'headers':
                         {
+                          'Content-Language':
+                            {
+                              'schema':
+                                { 'type': 'string', 'enum': ['en', 'ar'] },
+                            },
+                          'Vary':
+                            {
+                              'schema': { 'type': 'string' },
+                              'description': 'Includes Accept-Language.',
+                            },
                           'Cache-Control':
                             {
                               'schema':
@@ -197,6 +235,12 @@
               'parameters':
                 [
                   {
+                    'in': 'header',
+                    'name': 'Accept-Language',
+                    'description': 'Optional language preferences for public editorial content. English and Arabic primary ranges are supported. Highest nonzero quality wins, with header order breaking ties. Absent, malformed or unsupported preferences, more than 512 characters or more than 16 ranges default to English.',
+                    'schema': { 'type': 'string' },
+                  },
+                  {
                     'in': 'path',
                     'name': 'slug',
                     'required': true,
@@ -216,6 +260,16 @@
                       'description': 'Public content',
                       'headers':
                         {
+                          'Content-Language':
+                            {
+                              'schema':
+                                { 'type': 'string', 'enum': ['en', 'ar'] },
+                            },
+                          'Vary':
+                            {
+                              'schema': { 'type': 'string' },
+                              'description': 'Includes Accept-Language.',
+                            },
                           'Cache-Control':
                             {
                               'schema':
@@ -353,9 +407,30 @@
                   'officeHours',
                   'timeZone',
                   'mapUrl',
+                  'resolvedLanguages',
                 ],
               'properties':
                 {
+                  'resolvedLanguages':
+                    {
+                      'type': 'object',
+                      'additionalProperties': false,
+                      'description': 'Actual source language of each selected field. Arrays report one language for all entries.',
+                      'required': ['address', 'officeHours'],
+                      'properties':
+                        {
+                          'address':
+                            {
+                              'type': ['string', 'null'],
+                              'enum': ['en', 'ar', null],
+                            },
+                          'officeHours':
+                            {
+                              'type': ['string', 'null'],
+                              'enum': ['en', 'ar', null],
+                            },
+                        },
+                    },
                   'name':
                     { 'type': 'string', 'minLength': 1, 'maxLength': 120 },
                   'isDemo': { 'type': 'boolean' },
@@ -421,9 +496,34 @@
               'type': 'object',
               'additionalProperties': false,
               'required':
-                ['slug', 'name', 'title', 'specialties', 'portrait', 'isDemo'],
+                [
+                  'slug',
+                  'name',
+                  'title',
+                  'specialties',
+                  'languages',
+                  'portrait',
+                  'isDemo',
+                  'resolvedLanguages',
+                ],
               'properties':
                 {
+                  'resolvedLanguages':
+                    {
+                      'type': 'object',
+                      'additionalProperties': false,
+                      'description': 'Actual source language of each selected field. Arrays report one language for all entries.',
+                      'required': ['title', 'specialties'],
+                      'properties':
+                        {
+                          'title': { 'type': 'string', 'enum': ['en', 'ar'] },
+                          'specialties':
+                            {
+                              'type': ['string', 'null'],
+                              'enum': ['en', 'ar', null],
+                            },
+                        },
+                    },
                   'slug':
                     {
                       'type': 'string',
@@ -441,6 +541,13 @@
                       'items':
                         { 'type': 'string', 'minLength': 1, 'maxLength': 80 },
                       'minItems': 0,
+                      'maxItems': 8,
+                    },
+                  'languages':
+                    {
+                      'type': 'array',
+                      'items':
+                        { 'type': 'string', 'minLength': 1, 'maxLength': 80 },
                       'maxItems': 8,
                     },
                   'portrait':
@@ -471,9 +578,31 @@
                   'languages',
                   'publicPhone',
                   'publicEmail',
+                  'resolvedLanguages',
                 ],
               'properties':
                 {
+                  'resolvedLanguages':
+                    {
+                      'type': 'object',
+                      'additionalProperties': false,
+                      'description': 'Actual source language of each selected field. Arrays report one language for all entries.',
+                      'required':
+                        ['title', 'specialties', 'introduction', 'biography'],
+                      'properties':
+                        {
+                          'title': { 'type': 'string', 'enum': ['en', 'ar'] },
+                          'specialties':
+                            {
+                              'type': ['string', 'null'],
+                              'enum': ['en', 'ar', null],
+                            },
+                          'introduction':
+                            { 'type': 'string', 'enum': ['en', 'ar'] },
+                          'biography':
+                            { 'type': 'string', 'enum': ['en', 'ar'] },
+                        },
+                    },
                   'slug':
                     {
                       'type': 'string',

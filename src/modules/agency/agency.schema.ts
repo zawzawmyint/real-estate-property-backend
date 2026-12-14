@@ -22,15 +22,32 @@ const portrait = z
   })
   .nullable();
 
+const address = text(500).nullable();
+const officeHours = z
+  .array(z.strictObject({ days: text(120), hours: text(120) }))
+  .max(7);
+const title = text(120);
+const specialties = z.array(text(80)).max(8);
+const introduction = text(320);
+const biography = z.array(text(1500)).max(3);
+
 const agency = z.strictObject({
   name: text(120),
   isDemo: z.boolean(),
   phone,
   email,
-  address: text(500).nullable(),
-  officeHours: z
-    .array(z.strictObject({ days: text(120), hours: text(120) }))
-    .max(7),
+  address,
+  officeHours,
+  translations: z
+    .strictObject({
+      ar: z
+        .strictObject({
+          address: address.optional(),
+          officeHours: officeHours.nullable().optional(),
+        })
+        .optional(),
+    })
+    .optional(),
   timeZone: z.literal('Asia/Dubai'),
   mapUrl: z
     .url({ protocol: /^https$/ })
@@ -43,12 +60,24 @@ const agency = z.strictObject({
 const agent = z.strictObject({
   slug: agentSlugSchema,
   name: text(120),
-  title: text(120),
-  specialties: z.array(text(80)).max(8),
+  title,
+  specialties,
   portrait,
   isDemo: z.boolean(),
-  introduction: text(320),
-  biography: z.array(text(1500)).min(1).max(3),
+  introduction,
+  biography: biography.min(1),
+  translations: z
+    .strictObject({
+      ar: z
+        .strictObject({
+          title: title.nullable().optional(),
+          specialties: specialties.nullable().optional(),
+          introduction: introduction.nullable().optional(),
+          biography: biography.nullable().optional(),
+        })
+        .optional(),
+    })
+    .optional(),
   languages: z.array(text(80)).max(8),
   publicPhone: phone,
   publicEmail: email,

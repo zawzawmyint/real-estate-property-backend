@@ -1,5 +1,9 @@
 # Feature specifications
 
+## Arabic and English support — in progress
+
+- [P3-05 specification](arabic-english-support/spec.md), [backend-owned contract](arabic-english-support/contract.md) and [implementation plan](../docs/superpowers/plans/2026-12-08-arabic-english-support.md): implemented backend support for manually maintained Arabic property titles/descriptions, Arabic staff title search, and English/Arabic public editorial selection with resolved-language metadata. Backend checks, the preview-copy migration rehearsal, frontend API parity, lint, formatting, type checking, production build and 555 unit tests passed. Scoped browser and active-runtime evidence is recorded in the feature specification; the broader run was aborted for fixture/runtime limits and is not claimed as clean.
+
 ## Deal commissions — implemented locally
 
 - [P3-03 deal commissions and agent shares](deal-commissions/spec.md), [backend-owned contract](deal-commissions/contract.md) and [implementation plan](../docs/superpowers/plans/2026-12-07-deal-commissions.md): implemented explicit deals, exact integer financial aggregates, full-collection-before-payment, actor-scoped idempotency and private role-specific records. Backend full checks (430 tests in 100 files), `db:check` and the original-local-database migration integrity check passed; deployment and production activation remain separate.

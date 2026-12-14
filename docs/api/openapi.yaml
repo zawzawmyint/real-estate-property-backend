@@ -824,7 +824,7 @@ paths:
         {
           'operationId': 'listStaffProperties',
           'summary': 'Search all staff inventory',
-          'description': 'Admin/Manager/Agent. q matches title/city/community only; owner contact is never searched. All property responses use Cache-Control: no-store. Unknown/duplicate query keys and malformed numeric strings return 400. Stable sorting uses ID ascending as tie-breaker.',
+          'description': 'Admin/Manager/Agent. q matches NFC-normalized English/Arabic title, city or community only; owner contact is never searched. All property responses use Cache-Control: no-store. Unknown/duplicate query keys and malformed numeric strings return 400. Stable sorting uses ID ascending as tie-breaker.',
           'security': [{ 'staffCookie': [] }],
           'parameters':
             [
@@ -1087,7 +1087,7 @@ paths:
         {
           'operationId': 'patchProperty',
           'summary': 'Edit, publish, unpublish, archive or restore a property',
-          'description': 'Admin/Manager. Archive hides listing. Restore becomes draft. Scalar edits are last committed write wins; never automatically retry ambiguous writes. All property responses use Cache-Control: no-store. Unknown/duplicate query keys and malformed numeric strings return 400. Stable sorting uses ID ascending as tie-breaker.',
+          'description': 'Admin/Manager. Archive hides listing. Restore becomes draft. Omitted Arabic fields preserve their values and null clears them. Scalar edits are last committed write wins; never automatically retry ambiguous writes. All property responses use Cache-Control: no-store. Unknown/duplicate query keys and malformed numeric strings return 400. Stable sorting uses ID ascending as tie-breaker.',
           'security': [{ 'staffCookie': [] }],
           'parameters':
             [
@@ -2600,10 +2600,24 @@ paths:
       operationId: getPublicAgency
       summary: getPublicAgency
       description: Anonymous, read-only curated editorial content, independent of staff accounts. No query parameters accepted; unknown or duplicate query keys return 400. Catalog validation fails closed for all content routes. Plain-text content; no internal editorial or auth fields.
+      parameters:
+        - in: header
+          name: Accept-Language
+          description: Optional language preferences for public editorial content. English and Arabic primary ranges are supported. Highest nonzero quality wins, with header order breaking ties. Absent, malformed or unsupported preferences, more than 512 characters or more than 16 ranges default to English.
+          schema:
+            type: string
       responses:
         '200':
           description: Public content
           headers:
+            Content-Language:
+              schema:
+                type: string
+                enum: [en, ar]
+            Vary:
+              schema:
+                type: string
+              description: Includes Accept-Language.
             Cache-Control:
               schema:
                 type: string
@@ -2651,10 +2665,24 @@ paths:
       operationId: listPublicAgents
       summary: listPublicAgents
       description: Anonymous, read-only curated editorial content, independent of staff accounts. No query parameters accepted; unknown or duplicate query keys return 400. Catalog validation fails closed for all content routes. Plain-text content; no internal editorial or auth fields.
+      parameters:
+        - in: header
+          name: Accept-Language
+          description: Optional language preferences for public editorial content. English and Arabic primary ranges are supported. Highest nonzero quality wins, with header order breaking ties. Absent, malformed or unsupported preferences, more than 512 characters or more than 16 ranges default to English.
+          schema:
+            type: string
       responses:
         '200':
           description: Public content
           headers:
+            Content-Language:
+              schema:
+                type: string
+                enum: [en, ar]
+            Vary:
+              schema:
+                type: string
+              description: Includes Accept-Language.
             Cache-Control:
               schema:
                 type: string
@@ -2703,6 +2731,11 @@ paths:
       summary: getPublicAgent
       description: Anonymous, read-only curated editorial content, independent of staff accounts. No query parameters accepted; unknown or duplicate query keys return 400. Catalog validation fails closed for all content routes. Plain-text content; no internal editorial or auth fields.
       parameters:
+        - in: header
+          name: Accept-Language
+          description: Optional language preferences for public editorial content. English and Arabic primary ranges are supported. Highest nonzero quality wins, with header order breaking ties. Absent, malformed or unsupported preferences, more than 512 characters or more than 16 ranges default to English.
+          schema:
+            type: string
         - in: path
           name: slug
           required: true
@@ -2715,6 +2748,14 @@ paths:
         '200':
           description: Public content
           headers:
+            Content-Language:
+              schema:
+                type: string
+                enum: [en, ar]
+            Vary:
+              schema:
+                type: string
+              description: Includes Accept-Language.
             Cache-Control:
               schema:
                 type: string
@@ -3071,7 +3112,20 @@ components:
         - officeHours
         - timeZone
         - mapUrl
+        - resolvedLanguages
       properties:
+        resolvedLanguages:
+          type: object
+          additionalProperties: false
+          description: Actual source language of each selected field. Arrays report one language for all entries.
+          required: [address, officeHours]
+          properties:
+            address:
+              type: [string, 'null']
+              enum: [en, ar, null]
+            officeHours:
+              type: [string, 'null']
+              enum: [en, ar, null]
         name:
           type: string
           minLength: 1
@@ -3138,7 +3192,20 @@ components:
         - languages
         - portrait
         - isDemo
+        - resolvedLanguages
       properties:
+        resolvedLanguages:
+          type: object
+          additionalProperties: false
+          description: Actual source language of each selected field. Arrays report one language for all entries.
+          required: [title, specialties]
+          properties:
+            title:
+              type: string
+              enum: [en, ar]
+            specialties:
+              type: [string, 'null']
+              enum: [en, ar, null]
         slug:
           type: string
           minLength: 1
@@ -3189,7 +3256,26 @@ components:
         - languages
         - publicPhone
         - publicEmail
+        - resolvedLanguages
       properties:
+        resolvedLanguages:
+          type: object
+          additionalProperties: false
+          description: Actual source language of each selected field. Arrays report one language for all entries.
+          required: [title, specialties, introduction, biography]
+          properties:
+            title:
+              type: string
+              enum: [en, ar]
+            specialties:
+              type: [string, 'null']
+              enum: [en, ar, null]
+            introduction:
+              type: string
+              enum: [en, ar]
+            biography:
+              type: string
+              enum: [en, ar]
         slug:
           type: string
           minLength: 1
@@ -3360,6 +3446,7 @@ components:
             'id',
             'isDemo',
             'title',
+            'titleAr',
             'purpose',
             'type',
             'priceFils',
@@ -3379,6 +3466,8 @@ components:
                 'description': 'True for explicitly seeded illustrative demo inventory.',
               },
             'title': { 'type': 'string', 'minLength': 1, 'maxLength': 160 },
+            'titleAr':
+              { 'type': ['string', 'null'], 'minLength': 1, 'maxLength': 160 },
             'purpose': { 'type': 'string', 'enum': ['sale', 'rent'] },
             'type':
               {
@@ -3409,6 +3498,7 @@ components:
             'id',
             'isDemo',
             'title',
+            'titleAr',
             'purpose',
             'type',
             'priceFils',
@@ -3419,6 +3509,7 @@ components:
             'areaSqft',
             'coverPhoto',
             'description',
+            'descriptionAr',
             'photos',
           ],
         'properties':
@@ -3430,6 +3521,8 @@ components:
                 'description': 'True for explicitly seeded illustrative demo inventory.',
               },
             'title': { 'type': 'string', 'minLength': 1, 'maxLength': 160 },
+            'titleAr':
+              { 'type': ['string', 'null'], 'minLength': 1, 'maxLength': 160 },
             'purpose': { 'type': 'string', 'enum': ['sale', 'rent'] },
             'type':
               {
@@ -3449,6 +3542,12 @@ components:
                 'description': 'Positive sqft decimal, at most 1000000, at most two decimal places. Responses always use two decimal places.',
               },
             'coverPhoto': { '$ref': '#/components/schemas/Photo' },
+            'descriptionAr':
+              {
+                'type': ['string', 'null'],
+                'minLength': 1,
+                'maxLength': 10000,
+              },
             'description':
               { 'type': 'string', 'minLength': 1, 'maxLength': 10000 },
             'photos':
@@ -3470,9 +3569,11 @@ components:
             'id',
             'isDemo',
             'title',
+            'titleAr',
             'purpose',
             'type',
             'description',
+            'descriptionAr',
             'priceFils',
             'city',
             'community',
@@ -3491,6 +3592,8 @@ components:
             'id': { 'type': 'string', 'format': 'uuid' },
             'isDemo': { 'type': 'boolean' },
             'title': { 'type': 'string', 'minLength': 1, 'maxLength': 160 },
+            'titleAr':
+              { 'type': ['string', 'null'], 'minLength': 1, 'maxLength': 160 },
             'purpose': { 'type': 'string', 'enum': ['sale', 'rent'] },
             'type':
               {
@@ -3502,6 +3605,12 @@ components:
                     },
                     { 'type': 'null' },
                   ],
+              },
+            'descriptionAr':
+              {
+                'type': ['string', 'null'],
+                'minLength': 1,
+                'maxLength': 10000,
               },
             'description':
               {
@@ -3615,6 +3724,8 @@ components:
         'properties':
           {
             'title': { 'type': 'string', 'minLength': 1, 'maxLength': 160 },
+            'titleAr':
+              { 'type': ['string', 'null'], 'minLength': 1, 'maxLength': 160 },
             'purpose': { 'type': 'string', 'enum': ['sale', 'rent'] },
             'type':
               {
@@ -3626,6 +3737,12 @@ components:
                     },
                     { 'type': 'null' },
                   ],
+              },
+            'descriptionAr':
+              {
+                'type': ['string', 'null'],
+                'minLength': 1,
+                'maxLength': 10000,
               },
             'description':
               {
@@ -3726,6 +3843,8 @@ components:
         'properties':
           {
             'title': { 'type': 'string', 'minLength': 1, 'maxLength': 160 },
+            'titleAr':
+              { 'type': ['string', 'null'], 'minLength': 1, 'maxLength': 160 },
             'purpose': { 'type': 'string', 'enum': ['sale', 'rent'] },
             'type':
               {
@@ -3737,6 +3856,12 @@ components:
                     },
                     { 'type': 'null' },
                   ],
+              },
+            'descriptionAr':
+              {
+                'type': ['string', 'null'],
+                'minLength': 1,
+                'maxLength': 10000,
               },
             'description':
               {

@@ -39,13 +39,12 @@ it('adds empty financial tables without modifying existing Won leads, staff or l
         email: 'agent@example.test',
       },
     });
-    const existingProperty = await database.property.create({
-      data: {
-        title: 'Existing listing',
-        purpose: 'sale',
-        priceFils: 250000000n,
-      },
-    });
+    const propertyId = 'existing-property';
+    await database.$executeRaw`INSERT INTO Property (id, title, purpose, priceFils, updatedAt)
+      VALUES (${propertyId}, 'Existing listing', 'sale', 250000000, CURRENT_TIMESTAMP)`;
+    const existingProperty = await database.$queryRaw<
+      Record<string, unknown>[]
+    >`SELECT * FROM Property`;
     const existingLead = await database.lead.create({
       data: {
         name: 'Existing Won lead',
@@ -56,14 +55,16 @@ it('adds empty financial tables without modifying existing Won leads, staff or l
         purpose: 'sale',
         source: 'walk_in',
         stage: 'won',
-        propertyId: existingProperty.id,
+        propertyId,
         assignedAgentId: existingAgent.id,
       },
     });
 
     for (const migration of migrations.slice(target)) await apply(migration);
     expect(await database.user.findMany()).toEqual([existingAgent]);
-    expect(await database.property.findMany()).toEqual([existingProperty]);
+    expect(await database.$queryRaw`SELECT * FROM Property`).toMatchObject(
+      existingProperty,
+    );
     expect(await database.lead.findMany()).toEqual([existingLead]);
     expect(await database.deal.count()).toBe(0);
     expect(await database.dealSlot.count()).toBe(0);
